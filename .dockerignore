@@ -1,0 +1,9 @@
+.venv
+.git
+.env
+**/__pycache__
+.pytest_cache
+.ruff_cache
+dados/indice
+tests
+*.egg-info
