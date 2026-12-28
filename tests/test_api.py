@@ -146,3 +146,16 @@ def test_tela_e_servida(contexto):
     r = cliente.get("/")
     assert r.status_code == 200
     assert "Assistente de Documentos" in r.text
+
+
+def test_tela_tem_sugestoes_e_um_teste_de_acesso_por_perfil(contexto):
+    # As sugestões guiam quem chega sem saber o que perguntar (ex.: um recrutador).
+    # Cada perfil comum precisa de uma pergunta "bloqueio" sobre documento de outro perfil.
+    import re
+
+    cliente, *_ = contexto
+    html = cliente.get("/").text
+    bloco = html[html.index("const SUGESTOES") : html.index("function mostrarSugestoes")]
+    for perfil in ("financeiro", "tecnico", "admin"):
+        assert re.search(rf"\b{perfil}: \[", bloco), perfil
+    assert bloco.count('"bloqueio"') == 2

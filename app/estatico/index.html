@@ -29,6 +29,17 @@
     .erro { color: #ff8a80; }
     ul.docs { margin: 8px 0 0; padding-left: 18px; color: var(--suave); font-size:.9rem; }
     footer { color: var(--suave); font-size: .8rem; text-align:center; margin-top: 32px; }
+    .dica { font-size:.8rem; color: var(--suave); margin: 8px 0 0; }
+    .dica code { background:#0f1115; border:1px solid var(--borda); border-radius:4px; padding:1px 5px; }
+    .sugestoes { margin-top: 14px; }
+    .sugestoes > span { display:block; font-size:.8rem; color: var(--suave); margin-bottom: 8px; }
+    .chips { display:flex; flex-wrap:wrap; gap:8px; }
+    .chip { background:#12151b; border:1px solid var(--borda); color: var(--texto); font-weight:500;
+            font-size:.85rem; padding:7px 12px; border-radius: 999px; text-align:left; }
+    .chip:hover { border-color: var(--destaque); }
+    .chip.bloqueio { border-style: dashed; }
+    .chip small { display:block; font-size:.7rem; color: var(--suave); font-weight:600; margin-bottom:2px; }
+    .chip.bloqueio small { color: #f0b37e; }
   </style>
 </head>
 <body>
@@ -46,6 +57,8 @@
         <button class="sec" id="entrar" type="button">Entrar</button>
       </div>
     </div>
+    <p class="dica">Na demonstração, use um dos tokens de exemplo do <code>.env.example</code>:
+      <code>token-financeiro</code>, <code>token-tecnico</code> ou <code>token-admin</code>.</p>
     <div class="perfil" id="perfil"></div>
     <ul class="docs" id="docs"></ul>
   </section>
@@ -56,6 +69,10 @@
       <textarea id="pergunta" placeholder="Ex.: Qual o prazo para pedir reembolso de despesas?"></textarea>
       <div style="margin-top:12px; text-align:right"><button id="enviar" type="submit">Perguntar</button></div>
     </form>
+    <div class="sugestoes" id="sugestoes" hidden>
+      <span>Sugestões de perguntas para este perfil (clique para perguntar):</span>
+      <div class="chips" id="chips"></div>
+    </div>
   </section>
 
   <section class="cartao" id="saida" hidden>
@@ -72,7 +89,9 @@
   token.value = sessionStorage.getItem("token") || "";
 
   function cabecalhos(extra = {}) {
-    return { Authorization: "Bearer " + token.value.trim(), ...extra };
+    // Se o campo for esvaziado (ex.: pelo preenchimento automático do navegador), vale o do login.
+    const atual = token.value.trim() || sessionStorage.getItem("token") || "";
+    return { Authorization: "Bearer " + atual, ...extra };
   }
 
   async function chamar(caminho, opcoes = {}) {
@@ -84,13 +103,63 @@
 
   function texto(el, valor) { el.textContent = valor; return el; }
 
+  // Perguntas de exemplo, baseadas nos documentos fictícios de dados/exemplos.
+  // "bloqueio" é uma pergunta sobre documento de OUTRO perfil: o certo é o assistente
+  // dizer que não encontrou, sem revelar a informação. É o teste do controle de acesso.
+  const SUGESTOES = {
+    financeiro: [
+      ["Qual o prazo para pedir reembolso de despesas?"],
+      ["Quanto a empresa vai gastar com tecnologia em 2026?"],
+      ["Qual o limite da diária de hospedagem em capitais?"],
+      ["Quantos dias presenciais por semana no modelo híbrido?"],
+      ["Por quantos dias as cópias diárias do backup são mantidas?", "bloqueio"],
+    ],
+    tecnico: [
+      ["O que fazer num incidente SEV1?"],
+      ["Posso implantar em produção na sexta-feira?"],
+      ["Por quantos dias as cópias diárias do backup são mantidas?"],
+      ["Qual a cobertura mínima de testes nas bibliotecas internas?"],
+      ["Qual é o orçamento de tecnologia em 2026?", "bloqueio"],
+    ],
+    admin: [
+      ["Qual o prazo para pedir reembolso de despesas?"],
+      ["O que fazer num incidente SEV1?"],
+      ["Por quantos dias as cópias diárias do backup são mantidas?"],
+      ["Quantos dias presenciais por semana no modelo híbrido?"],
+    ],
+  };
+
+  function mostrarSugestoes(perfil) {
+    const caixa = $("sugestoes"), chips = $("chips");
+    chips.replaceChildren();
+    const lista = SUGESTOES[perfil] || [];
+    caixa.hidden = !lista.length;
+    for (const [pergunta, tipo] of lista) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (tipo === "bloqueio" ? " bloqueio" : "");
+      b.title = tipo === "bloqueio"
+        ? "Esta informação está num documento de outro perfil: o assistente deve dizer que não encontrou."
+        : "Pergunta sobre um documento que este perfil pode ver.";
+      b.append(texto(document.createElement("small"),
+        tipo === "bloqueio" ? "Teste de acesso: deve ser bloqueada" : "Pode responder"));
+      b.append(document.createTextNode(pergunta));
+      b.addEventListener("click", () => {
+        $("pergunta").value = pergunta;
+        $("form").requestSubmit();
+      });
+      chips.append(b);
+    }
+  }
+
   async function entrar() {
-    sessionStorage.setItem("token", token.value.trim());
+    if (token.value.trim()) sessionStorage.setItem("token", token.value.trim());
     const perfil = $("perfil"), docs = $("docs");
-    perfil.className = "perfil"; docs.replaceChildren();
+    perfil.className = "perfil"; docs.replaceChildren(); mostrarSugestoes(null);
     try {
       const { perfil: nome } = await chamar("/perfil");
       texto(perfil, "Perfil: " + nome);
+      mostrarSugestoes(nome);
       const lista = await chamar("/documentos");
       if (!lista.length) docs.append(texto(document.createElement("li"), "Nenhum documento visível."));
       for (const d of lista) docs.append(texto(document.createElement("li"), `${d.nome} (${d.trechos} trechos)`));
@@ -106,7 +175,7 @@
   $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const pergunta = $("pergunta").value.trim();
-    if (!pergunta) return;
+    if (!pergunta || $("enviar").disabled) return;
     const botao = $("enviar"), saida = $("saida"), resposta = $("resposta"), fontes = $("fontes");
     botao.disabled = true; saida.hidden = false; resposta.className = "resposta";
     texto(resposta, "Pensando…"); fontes.replaceChildren();
