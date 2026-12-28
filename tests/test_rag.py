@@ -2,8 +2,9 @@ import pytest
 
 from app.busca.buscador import Buscador
 from app.busca.metadados import RepositorioMetadados
+from app.provedores.base import ErroRespostaLLM
 from app.provedores.falso import EmbeddingsFalsos, LLMFalso
-from app.rag import RESPOSTA_SEM_CONTEXTO, Assistente
+from app.rag import RESPOSTA_SEM_CONTEXTO, Assistente, numeros_citados
 
 FINANCEIRO = "O orçamento anual do departamento é de 2 milhões de reais. Reembolso em 30 dias."
 TECNICO = "Para reiniciar o servidor, pare o serviço de banco de dados e reinicie a aplicação."
@@ -65,6 +66,32 @@ def test_sem_trecho_relevante_resposta_e_neutra(montar):
     resultado = assistente.perguntar("reiniciar servidor aplicação", "financeiro")
     assert resultado.resposta == RESPOSTA_SEM_CONTEXTO
     assert llm.chamadas == []
+
+
+def test_numeros_citados():
+    assert numeros_citados("Veja [1] e [2][3]; também [4, 5].") == {1, 2, 3, 4, 5}
+    assert numeros_citados("sem citação, nem [a] nem []") == set()
+
+
+def test_so_devolve_fontes_citadas_com_o_numero_original(montar):
+    assistente, llm = montar(pontuacao_minima=-1.0)
+    llm.resposta = "Pare o serviço [2]. Veja também [2026]."
+    resultado = assistente.perguntar("qual o orçamento anual?", "admin")
+    assert '<trecho numero="2" origem="tecnico.md">' in llm.chamadas[0][1]
+    assert [(f.numero, f.documento) for f in resultado.fontes] == [(2, "tecnico.md")]
+
+
+def test_modelo_sem_a_informacao_nao_devolve_fontes(montar):
+    assistente, llm = montar()
+    llm.resposta = RESPOSTA_SEM_CONTEXTO
+    assert assistente.perguntar("qual o orçamento anual?", "financeiro").fontes == []
+
+
+def test_resposta_vazia_do_modelo_e_erro(montar):
+    assistente, llm = montar()
+    llm.resposta = " \n"
+    with pytest.raises(ErroRespostaLLM):
+        assistente.perguntar("qual o orçamento anual?", "financeiro")
 
 
 def test_pergunta_vazia_e_recusada(montar):

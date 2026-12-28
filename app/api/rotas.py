@@ -9,7 +9,8 @@ from pydantic import BaseModel, Field
 
 from app.auth import exigir_admin, obter_perfil
 from app.busca.metadados import DocumentoDuplicado
-from app.ingestao.carregadores import EXTENSOES_SUPORTADAS, FormatoNaoSuportado
+from app.ingestao.carregadores import EXTENSOES_SUPORTADAS, DocumentoInvalido, FormatoNaoSuportado
+from app.provedores.base import ErroRespostaLLM
 from app.rag import Assistente
 from app.servicos import obter_assistente
 
@@ -72,7 +73,10 @@ async def perguntar(
 ):
     if not pedido.pergunta.strip():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "a pergunta não pode ser vazia")
-    resultado = await run_in_threadpool(assistente.perguntar, pedido.pergunta, perfil, pedido.k)
+    try:
+        resultado = await run_in_threadpool(assistente.perguntar, pedido.pergunta, perfil, pedido.k)
+    except ErroRespostaLLM as erro:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(erro)) from erro
     return RespostaPergunta(
         resposta=resultado.resposta,
         fontes=[FonteSaida(**vars(f)) for f in resultado.fontes],
@@ -127,6 +131,8 @@ async def ingerir_documento(
             raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from erro
         except FormatoNaoSuportado as erro:
             raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(erro)) from erro
+        except DocumentoInvalido as erro:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(erro)) from erro
         except UnicodeDecodeError as erro:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "o arquivo de texto precisa estar em UTF-8"

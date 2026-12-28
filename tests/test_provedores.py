@@ -46,6 +46,11 @@ def test_texto_sem_palavras_nao_gera_nan():
     assert not np.isnan(vetor).any()
 
 
+def test_llm_falso_cita_os_trechos_recebidos():
+    mensagem = '<trecho numero="1" origem="a">x</trecho><trecho numero="2" origem="b">y</trecho>'
+    assert "[1][2]" in LLMFalso().responder("sistema", mensagem)
+
+
 def test_llm_falso_guarda_chamadas():
     llm = LLMFalso(resposta="ok")
     assert llm.responder("sistema", "pergunta") == "ok"

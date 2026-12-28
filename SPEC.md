@@ -40,15 +40,18 @@ Perfis iniciais:
 
 Decisões:
 
-- **FAISS `IndexIDMap` + `IndexFlatIP`** com vetores normalizados (similaridade de cosseno).
+- **FAISS `IndexIDMap2` + `IndexFlatIP`** com vetores normalizados (similaridade de cosseno).
   Simples, exato e suficiente para o volume do projeto.
 - **Filtro antes da busca**: os IDs permitidos para o perfil são obtidos dos metadados e
   passados ao FAISS via `IDSelectorBatch` (`SearchParameters`). Assim o top-k já vem só
   com trechos permitidos — sem o problema de filtrar depois e sobrar menos que k.
 - **Metadados em SQLite**: leve, sem servidor, fácil de inspecionar.
-- **Provedores plugáveis**: interfaces `EmbeddingProvider` e `LLMProvider`, com
-  implementações para OpenAI, Anthropic, e uma versão **falsa/local** determinística
-  para testes e para rodar sem chave de API.
+- **Provedores plugáveis**: interfaces `ProvedorEmbeddings` e `ProvedorLLM`. Modelo de
+  linguagem: Anthropic ou OpenAI. Embeddings: locais (sentence-transformers). Os dois têm uma
+  versão **falsa**, determinística, para testes e para rodar sem chave de API.
+- **Fontes = trechos citados**: a API devolve só os trechos que a resposta cita (`[1]`), com a
+  numeração original. Resposta vazia, cortada ou recusada pelo modelo vira erro 502.
+- **Sem token padrão**: a aplicação não sobe se `TOKENS` não estiver definido.
 
 ## 3. Tecnologias
 
@@ -57,11 +60,12 @@ Decisões:
 - faiss-cpu
 - pydantic / pydantic-settings
 - pypdf (PDF), leitura direta para .md e .txt
-- sentence-transformers (embeddings locais, opcional)
+- sentence-transformers (embeddings locais; dependência opcional, usada por padrão)
+- SDKs `anthropic` e `openai` (opcionais, conforme o provedor)
 - pytest + httpx (testes)
 - ruff (lint/format)
 
-Versões exatas fixadas em `pyproject.toml` na etapa 1.
+Versões mínimas definidas em `pyproject.toml`.
 
 ## 4. Estrutura de pastas
 
@@ -71,27 +75,34 @@ assistente-documentos/
 ├── SPEC.md
 ├── pyproject.toml
 ├── .env.example
+├── Dockerfile
 ├── app/
 │   ├── main.py            # cria a aplicação FastAPI
 │   ├── config.py          # configurações via variáveis de ambiente
 │   ├── auth.py            # token → perfil
+│   ├── servicos.py        # monta o assistente a partir da configuração
 │   ├── api/
 │   │   └── rotas.py
 │   ├── ingestao/
 │   │   ├── carregadores.py  # PDF, MD, TXT
 │   │   └── divisor.py       # divisão em trechos com sobreposição
 │   ├── busca/
+│   │   ├── buscador.py      # une embeddings, índice e metadados
 │   │   ├── indice.py        # wrapper do FAISS
 │   │   └── metadados.py     # repositório SQLite
 │   ├── provedores/
-│   │   ├── base.py
+│   │   ├── base.py          # interfaces
+│   │   ├── fabrica.py       # escolhe o provedor pela configuração
 │   │   ├── falso.py
+│   │   ├── locais.py        # embeddings locais
 │   │   ├── openai.py
 │   │   └── anthropic.py
+│   ├── estatico/index.html  # tela simples
 │   └── rag.py             # orquestra busca + prompt + resposta
 ├── dados/
 │   └── exemplos/
 │       ├── financeiro/
+│       ├── geral/           # visível para financeiro e técnico
 │       └── tecnico/
 ├── scripts/
 │   └── ingerir_exemplos.py
@@ -101,31 +112,49 @@ assistente-documentos/
 ## 5. API
 
 Autenticação: cabeçalho `Authorization: Bearer <token>`. Cada token corresponde a um perfil
-(definidos no `.env`). Token inválido → 401.
+(definidos em `TOKENS`, no `.env`). Token ausente ou inválido → 401.
 
 | Método | Rota             | Quem          | Descrição |
 |--------|------------------|---------------|-----------|
 | POST   | `/documentos`    | admin         | Envia um arquivo + lista de perfis permitidos; ingere e indexa |
 | GET    | `/documentos`    | qualquer      | Lista só os documentos visíveis para o perfil |
 | POST   | `/perguntas`     | qualquer      | `{ "pergunta": "...", "k": 4 }` → `{ "resposta": "...", "fontes": [...] }` |
+| GET    | `/perfil`        | qualquer      | Perfil do token |
 | GET    | `/saude`         | público       | Verificação simples |
 
 Se não houver trecho relevante permitido, a resposta diz que não encontrou a informação —
 sem revelar se ela existe para outro perfil.
 
+Na ingestão, PDF ilegível ou arquivo sem texto → 422, e nada é gravado; nome repetido → 409.
+
 ## 6. Modelo de metadados
 
-Tabela `trechos`:
+Tabela `documentos`:
 
 | Campo       | Tipo    | Observação |
 |-------------|---------|------------|
-| id          | INTEGER | mesmo ID usado no FAISS |
-| documento   | TEXT    | nome do arquivo |
-| pagina      | INTEGER | nulo para MD/TXT |
-| perfis      | TEXT    | lista JSON, ex. `["financeiro"]` |
-| texto       | TEXT    | conteúdo do trecho |
+| id          | INTEGER | chave primária |
+| nome        | TEXT    | nome do arquivo, único |
+| ingerido_em | TEXT    | data e hora em UTC (ISO 8601) |
 
-Tabela `documentos`: id, nome, perfis, data de ingestão, quantidade de trechos.
+Tabela `documento_perfis` (um registro por perfil permitido):
+
+| Campo        | Tipo    | Observação |
+|--------------|---------|------------|
+| documento_id | INTEGER | referência a `documentos` |
+| perfil       | TEXT    | ex. `financeiro` |
+
+Tabela `trechos`:
+
+| Campo        | Tipo    | Observação |
+|--------------|---------|------------|
+| id           | INTEGER | mesmo ID usado no FAISS |
+| documento_id | INTEGER | referência a `documentos` |
+| pagina       | INTEGER | nulo para MD/TXT |
+| ordem        | INTEGER | posição do trecho no documento |
+| texto        | TEXT    | conteúdo do trecho |
+
+A quantidade de trechos de cada documento é calculada na consulta.
 
 ## 7. Estratégia de testes
 
@@ -135,7 +164,10 @@ Tabela `documentos`: id, nome, perfis, data de ingestão, quantidade de trechos.
 - Admin recebe trechos de todos os perfis.
 - Divisão em trechos: tamanho e sobreposição corretos.
 - Carregadores: PDF, MD e TXT de exemplo.
-- API: 401 sem token, 403 em ingestão por perfil não admin, formato das respostas.
+- Fontes: só os trechos citados; lista vazia quando o modelo não encontra a informação.
+- API: 401 sem token, 403 em ingestão por perfil não admin, 422 para arquivos ilegíveis ou sem
+  texto, formato das respostas.
+- Inicialização: a aplicação não sobe sem `TOKENS`.
 - Todos os testes rodam offline com o provedor falso.
 
 ## 8. Plano de implementação

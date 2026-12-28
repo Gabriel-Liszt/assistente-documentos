@@ -6,7 +6,7 @@ from pathlib import Path
 
 from app.busca.indice import IndiceVetorial
 from app.busca.metadados import RepositorioMetadados, TrechoArmazenado
-from app.ingestao.carregadores import carregar
+from app.ingestao.carregadores import DocumentoInvalido, carregar
 from app.ingestao.divisor import dividir_paginas
 from app.provedores.base import ProvedorEmbeddings
 
@@ -61,6 +61,9 @@ class Buscador:
         if nome:
             paginas = [replace(p, documento=nome) for p in paginas]
         trechos = dividir_paginas(paginas, self.tamanho_trecho, self.sobreposicao_trecho)
+        if not trechos:
+            # Sem isto, o nome ficaria ocupado por um documento que nunca aparece nas buscas.
+            raise DocumentoInvalido("o documento não tem texto (pode ser um PDF escaneado)")
         nome_final = nome or Path(caminho).name
         vetores = self.embeddings.gerar([t.texto for t in trechos])
         with self._trava:

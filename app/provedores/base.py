@@ -20,6 +20,10 @@ class ProvedorEmbeddings(ABC):
         return normalizar(vetores)
 
 
+class ErroRespostaLLM(RuntimeError):
+    """O modelo respondeu, mas a resposta não pode ser usada (vazia, cortada ou recusada)."""
+
+
 class ProvedorLLM(ABC):
     """Gera uma resposta a partir de uma instrução de sistema e uma mensagem do usuário."""
 

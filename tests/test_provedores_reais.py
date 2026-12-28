@@ -7,6 +7,7 @@ import pytest
 
 from app.config import Configuracoes
 from app.provedores.anthropic import LLMAnthropic
+from app.provedores.base import ErroRespostaLLM
 from app.provedores.fabrica import ProvedorDesconhecido, criar_embeddings, criar_llm
 from app.provedores.falso import EmbeddingsFalsos, LLMFalso
 from app.provedores.locais import EmbeddingsLocais
@@ -14,17 +15,19 @@ from app.provedores.openai import LLMOpenAI
 
 
 class _MensagensAnthropic:
-    def __init__(self):
+    def __init__(self, stop_reason="end_turn"):
         self.pedidos = []
+        self.stop_reason = stop_reason
 
     def create(self, **pedido):
         self.pedidos.append(pedido)
         return SimpleNamespace(
+            stop_reason=self.stop_reason,
             content=[
                 SimpleNamespace(type="thinking", thinking="raciocínio interno"),
                 SimpleNamespace(type="text", text="O prazo é de 30 dias "),
                 SimpleNamespace(type="text", text="[1]."),
-            ]
+            ],
         )
 
 
@@ -37,6 +40,13 @@ def test_anthropic_monta_pedido_e_usa_so_texto():
     assert pedido["system"] == "regras"
     assert pedido["messages"] == [{"role": "user", "content": "pergunta"}]
     assert pedido["max_tokens"] > 0
+
+
+@pytest.mark.parametrize("motivo", ["max_tokens", "refusal"])
+def test_anthropic_nao_devolve_resposta_cortada_ou_recusada(motivo):
+    cliente = SimpleNamespace(messages=_MensagensAnthropic(stop_reason=motivo))
+    with pytest.raises(ErroRespostaLLM):
+        LLMAnthropic("claude-sonnet-5-6", cliente=cliente).responder("regras", "pergunta")
 
 
 def test_anthropic_sem_chave_da_erro_claro():

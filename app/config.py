@@ -29,8 +29,9 @@ class Configuracoes(BaseSettings):
     # (calibrado com o modelo multilíngue nos exemplos: relevantes > 0.4, fora do assunto < 0.21)
     pontuacao_minima: float = 0.3
 
-    # Tokens por perfil (formato: "token1:perfil1,token2:perfil2")
-    tokens: str = "token-financeiro:financeiro,token-tecnico:tecnico,token-admin:admin"
+    # Tokens por perfil (formato: "token1:perfil1,token2:perfil2").
+    # Sem valor padrão de propósito: um token conhecido no código daria acesso a qualquer um.
+    tokens: str = ""
 
     def mapa_tokens(self) -> dict[str, str]:
         mapa: dict[str, str] = {}
@@ -39,8 +40,16 @@ class Configuracoes(BaseSettings):
             if not par:
                 continue
             token, _, perfil = par.partition(":")
-            mapa[token.strip()] = perfil.strip()
+            token, perfil = token.strip(), perfil.strip()
+            if not token or not perfil:
+                # não mostra o valor, que pode conter um token
+                raise ValueError("TOKENS inválido: use o formato token:perfil,token:perfil")
+            mapa[token] = perfil
         return mapa
+
+    def exigir_tokens(self) -> None:
+        if not self.mapa_tokens():
+            raise RuntimeError("Defina TOKENS no arquivo .env (veja o .env.example)")
 
 
 @lru_cache

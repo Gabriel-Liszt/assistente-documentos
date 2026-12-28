@@ -18,7 +18,7 @@ e o admin enxerga tudo.
   para fora só para indexar.
 - **Provedores plugáveis**: Claude (padrão), OpenAI ou um provedor simulado para testes.
 - Cuidados de segurança: resposta neutra quando não há contexto (não revela se a informação
-  existe para outro perfil) e instrução para tratar o conteúdo dos documentos como dado,
+  existe para outro perfil), nenhum token de acesso padrão no código e instrução para tratar o conteúdo dos documentos como dado,
   nunca como ordem.
 
 ## Arquitetura
@@ -47,7 +47,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev,anthropic,local]"
 
-copy .env.example .env        # e preencha ANTHROPIC_API_KEY
+copy .env.example .env        # preencha ANTHROPIC_API_KEY e troque os TOKENS
 python -m scripts.ingerir_exemplos
 uvicorn app.main:app --reload
 ```
@@ -57,7 +57,10 @@ Abra <http://localhost:8000> e entre com um dos tokens do `.env`
 A documentação interativa da API fica em <http://localhost:8000/docs>.
 
 **Sem chave de API?** Use `PROVEDOR_LLM=falso` no `.env`: a busca e as fontes funcionam de
-verdade, e a resposta vem simulada.
+verdade, e a resposta vem simulada, citando todos os trechos encontrados.
+
+**Para usar a OpenAI:** instale com `pip install -e ".[openai]"`, defina `PROVEDOR_LLM=openai`,
+preencha `OPENAI_API_KEY` e troque `MODELO_LLM` por um modelo da OpenAI.
 
 ### Com Docker
 
@@ -101,6 +104,19 @@ curl -X POST http://localhost:8000/perguntas \
 }
 ```
 
+As `fontes` trazem só os trechos citados na resposta, com o mesmo número usado no texto. Se o
+modelo não citar nenhum (por exemplo, quando não encontra a informação), a lista vem vazia.
+
+Erros mais comuns:
+
+| Código | Quando |
+|--------|--------|
+| 401 / 403 | Token ausente ou inválido / rota só para admin |
+| 409 | Já existe um documento com esse nome |
+| 413 / 415 | Arquivo maior que 20 MB / formato não aceito |
+| 422 | Dados inválidos, PDF ilegível, arquivo sem texto (ex.: PDF escaneado) ou fora de UTF-8 |
+| 502 | O modelo devolveu uma resposta vazia, cortada ou recusada |
+
 ## Configuração
 
 Tudo por variáveis de ambiente (veja `.env.example`):
@@ -109,11 +125,13 @@ Tudo por variáveis de ambiente (veja `.env.example`):
 |-----------------------|--------|-----------|
 | `PROVEDOR_LLM`        | `anthropic` | `anthropic`, `openai` ou `falso` |
 | `MODELO_LLM`          | `claude-sonnet-5-6` | Modelo de linguagem |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | — | Chave do provedor escolhido |
 | `PROVEDOR_EMBEDDINGS` | `local` | `local` ou `falso` |
 | `MODELO_EMBEDDINGS`   | `paraphrase-multilingual-MiniLM-L12-v2` | Modelo do sentence-transformers |
+| `PASTA_DADOS`         | `dados/indice` | Onde ficam o índice FAISS e os metadados |
 | `PONTUACAO_MINIMA`    | `0.3` | Similaridade mínima para um trecho ir ao modelo |
 | `TAMANHO_TRECHO` / `SOBREPOSICAO_TRECHO` | `800` / `150` | Divisão em trechos (caracteres) |
-| `TOKENS`              | três tokens de exemplo | `token:perfil` separados por vírgula |
+| `TOKENS`              | nenhum (obrigatório) | `token:perfil` separados por vírgula; sem eles a aplicação não sobe |
 
 ## Testes
 
@@ -148,5 +166,7 @@ tests/
 
 - Tokens fixos por perfil servem para demonstração; em produção, usar OAuth/JWT.
 - Um documento pertence a perfis inteiros; permissões por usuário ou por seção ficam para depois.
+- PDFs escaneados são recusados: não há OCR.
+- Embeddings: só o provedor local está implementado; outro entra pela interface `ProvedorEmbeddings`.
 - Não há remoção nem atualização de documentos ainda.
 - Avaliação automática da qualidade das respostas (conjunto de perguntas com gabarito).

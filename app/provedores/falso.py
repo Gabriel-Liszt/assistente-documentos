@@ -9,6 +9,7 @@ import numpy as np
 from app.provedores.base import ProvedorEmbeddings, ProvedorLLM
 
 _PALAVRA = re.compile(r"\w+", re.UNICODE)
+_NUMERO_TRECHO = re.compile(r'<trecho numero="(\d+)"')
 
 
 def _tokens(texto: str) -> list[str]:
@@ -41,14 +42,19 @@ class EmbeddingsFalsos(ProvedorEmbeddings):
 class LLMFalso(ProvedorLLM):
     """Não gera texto de verdade: devolve uma resposta fixa e guarda o que recebeu.
 
+    Sem resposta definida, devolve um texto simulado que cita todos os trechos recebidos.
+
     Guardar as chamadas permite aos testes verificar exatamente o que chegaria ao modelo
     (por exemplo, que nenhum trecho de outro perfil foi parar no prompt).
     """
 
-    def __init__(self, resposta: str = "Resposta simulada com base nos trechos fornecidos."):
+    def __init__(self, resposta: str | None = None):
         self.resposta = resposta
         self.chamadas: list[tuple[str, str]] = []
 
     def responder(self, sistema: str, mensagem: str) -> str:
         self.chamadas.append((sistema, mensagem))
-        return self.resposta
+        if self.resposta is not None:
+            return self.resposta
+        citacoes = "".join(f"[{n}]" for n in _NUMERO_TRECHO.findall(mensagem))
+        return f"Resposta simulada com base nos trechos fornecidos {citacoes}."

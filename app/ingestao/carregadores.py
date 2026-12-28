@@ -21,6 +21,10 @@ class FormatoNaoSuportado(ValueError):
     pass
 
 
+class DocumentoInvalido(ValueError):
+    """O arquivo tem um formato aceito, mas não dá para aproveitar o conteúdo."""
+
+
 def carregar(caminho: str | Path) -> list[Pagina]:
     caminho = Path(caminho)
     extensao = caminho.suffix.lower()
@@ -39,6 +43,16 @@ def _carregar_texto(caminho: Path) -> list[Pagina]:
 
 
 def _carregar_pdf(caminho: Path) -> list[Pagina]:
+    try:
+        return _extrair_paginas(caminho)
+    except Exception as erro:
+        # Um PDF malformado pode gerar vários tipos de erro no pypdf, não só os da biblioteca.
+        raise DocumentoInvalido(
+            "não foi possível ler o PDF (arquivo corrompido ou protegido por senha)"
+        ) from erro
+
+
+def _extrair_paginas(caminho: Path) -> list[Pagina]:
     leitor = PdfReader(str(caminho))
     paginas: list[Pagina] = []
     for numero, pagina in enumerate(leitor.pages, start=1):

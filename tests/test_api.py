@@ -102,6 +102,28 @@ def test_validacoes_de_ingestao(contexto):
     assert enviar("a.md", b"conteudo", "tecnico").status_code == 409
 
 
+def test_pdf_corrompido_e_422(contexto):
+    _, enviar, *_ = contexto
+    r = enviar("quebrado.pdf", b"isto nao e um pdf", "tecnico")
+    assert r.status_code == 422
+    assert "PDF" in r.json()["detail"]
+
+
+def test_arquivo_sem_texto_e_recusado_e_nao_ocupa_o_nome(contexto):
+    cliente, enviar, *_ = contexto
+    assert enviar("notas.txt", b"  \n", "tecnico").status_code == 422
+    assert cliente.get("/documentos", headers=ADM).json() == []
+    assert enviar("notas.txt", b"agora com texto", "tecnico").status_code == 201
+
+
+def test_resposta_inutilizavel_do_modelo_e_502(contexto):
+    cliente, enviar, llm, _ = contexto
+    enviar("servidor.txt", b"Reinicie o servidor pelo painel.", "tecnico")
+    llm.resposta = "  "
+    r = cliente.post("/perguntas", headers=TEC, json={"pergunta": "reiniciar o servidor"})
+    assert r.status_code == 502
+
+
 def test_validacoes_de_pergunta(contexto):
     cliente, *_ = contexto
     assert cliente.post("/perguntas", headers=FIN, json={"pergunta": ""}).status_code == 422
