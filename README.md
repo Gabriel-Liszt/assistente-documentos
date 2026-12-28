@@ -265,6 +265,9 @@ tests/
 
 ## Limitações e próximos passos
 
+- **As integrações com Claude e OpenAI ainda não foram testadas com as APIs reais**, só com clientes
+  simulados nos testes automáticos. O restante (busca, permissões, API, tela e Docker) foi testado em
+  execução, com o provedor simulado.
 - Tokens fixos por perfil servem para demonstração; em produção, usar OAuth/JWT.
 - Um documento pertence a perfis inteiros; permissões por usuário ou por seção ficam para depois.
 - PDFs escaneados são recusados: não há OCR.
