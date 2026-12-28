@@ -129,8 +129,10 @@ class RepositorioMetadados:
 
     def listar_documentos(self, perfil: str) -> list[DocumentoInfo]:
         perfil = perfil.strip().lower()
-        filtro = "" if perfil == PERFIL_ADMIN else (
-            "WHERE d.id IN (SELECT documento_id FROM documento_perfis WHERE perfil = ?)"
+        filtro = (
+            ""
+            if perfil == PERFIL_ADMIN
+            else ("WHERE d.id IN (SELECT documento_id FROM documento_perfis WHERE perfil = ?)")
         )
         parametros = () if perfil == PERFIL_ADMIN else (perfil,)
         linhas = self._conexao.execute(

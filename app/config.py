@@ -25,6 +25,9 @@ class Configuracoes(BaseSettings):
     tamanho_trecho: int = 800
     sobreposicao_trecho: int = 150
 
+    # Trechos com similaridade abaixo disto são descartados antes de chamar o modelo
+    pontuacao_minima: float = 0.2
+
     # Tokens por perfil (formato: "token1:perfil1,token2:perfil2")
     tokens: str = "token-financeiro:financeiro,token-tecnico:tecnico,token-admin:admin"
 

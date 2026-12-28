@@ -24,7 +24,9 @@ def buscador(tmp_path):
     (tmp_path / "financeiro.md").write_text(FINANCEIRO, encoding="utf-8")
     (tmp_path / "tecnico.md").write_text(TECNICO, encoding="utf-8")
     (tmp_path / "geral.md").write_text("Horário de funcionamento: das 8h às 18h.", encoding="utf-8")
-    b = Buscador(EmbeddingsFalsos(), RepositorioMetadados(), tamanho_trecho=200, sobreposicao_trecho=20)
+    b = Buscador(
+        EmbeddingsFalsos(), RepositorioMetadados(), tamanho_trecho=200, sobreposicao_trecho=20
+    )
     b.ingerir_arquivo(tmp_path / "financeiro.md", ["financeiro"])
     b.ingerir_arquivo(tmp_path / "tecnico.md", ["tecnico"])
     b.ingerir_arquivo(tmp_path / "geral.md", ["financeiro", "tecnico"])
