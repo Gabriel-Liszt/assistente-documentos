@@ -11,7 +11,7 @@ class Configuracoes(BaseSettings):
 
     # Provedores
     provedor_llm: str = "anthropic"  # anthropic | openai | falso
-    modelo_llm: str = "claude-sonnet-4-5"
+    modelo_llm: str = "claude-sonnet-5-6"
     anthropic_api_key: str | None = None
     openai_api_key: str | None = None
 
@@ -26,7 +26,8 @@ class Configuracoes(BaseSettings):
     sobreposicao_trecho: int = 150
 
     # Trechos com similaridade abaixo disto são descartados antes de chamar o modelo
-    pontuacao_minima: float = 0.2
+    # (calibrado com o modelo multilíngue nos exemplos: relevantes > 0.4, fora do assunto < 0.21)
+    pontuacao_minima: float = 0.3
 
     # Tokens por perfil (formato: "token1:perfil1,token2:perfil2")
     tokens: str = "token-financeiro:financeiro,token-tecnico:tecnico,token-admin:admin"

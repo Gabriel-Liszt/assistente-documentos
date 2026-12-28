@@ -16,6 +16,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+anthropic = ["anthropic>=0.40"]
+openai = ["openai>=1.50"]
+local = ["sentence-transformers>=3.0"]
 dev = [
     "pytest>=8.0",
     "httpx>=0.27",
