@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from app.busca import lexical
-from app.busca.indice import IndiceVetorial
+from app.busca.indice import FiltroIds, IndiceVetorial
 from app.busca.metadados import RepositorioMetadados, TrechoArmazenado
 from app.ingestao.carregadores import DocumentoInvalido, carregar
 from app.ingestao.divisor import dividir_paginas
@@ -48,6 +48,7 @@ class Buscador:
         self.pasta = pasta
         self.peso_lexical = peso_lexical
         self._trava = threading.Lock()
+        self._filtros: dict[str, tuple[tuple[int, int], FiltroIds]] = {}
 
     @classmethod
     def abrir(cls, embeddings: ProvedorEmbeddings, pasta: Path, **kwargs) -> "Buscador":
@@ -79,13 +80,24 @@ class Buscador:
                 self.indice.salvar(self.pasta / ARQUIVO_INDICE)
         return len(ids)
 
+    def _filtro_do_perfil(self, perfil: str) -> FiltroIds:
+        """Filtro de permissões do perfil, refeito sempre que o banco muda."""
+        # A versão é lida antes dos IDs: se algo mudar no meio, a próxima busca refaz o filtro.
+        versao = self.metadados.versao()
+        guardado = self._filtros.get(perfil)
+        if guardado is not None and guardado[0] == versao:
+            return guardado[1]
+        filtro = FiltroIds(self.metadados.ids_permitidos(perfil))
+        self._filtros[perfil] = (versao, filtro)
+        return filtro
+
     def buscar(self, pergunta: str, perfil: str, k: int = 4) -> list[Resultado]:
-        ids_permitidos = self.metadados.ids_permitidos(perfil)
-        if not ids_permitidos:
+        filtro = self._filtro_do_perfil(perfil)
+        if filtro.quantidade == 0:
             return []
         vetor = self.embeddings.gerar([pergunta])[0]
         with self._trava:
-            encontrados = self.indice.buscar(vetor, max(k, CANDIDATOS), ids_permitidos)
+            encontrados = self.indice.buscar(vetor, max(k, CANDIDATOS), filtro)
         trechos = self.metadados.obter_trechos([i for i, _ in encontrados])
         candidatos = [(trechos[i], cosseno) for i, cosseno in encontrados if i in trechos]
         reforcos = lexical.pontuar(pergunta, [t.texto for t, _ in candidatos])

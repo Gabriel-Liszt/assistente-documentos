@@ -97,6 +97,14 @@ class RepositorioMetadados:
 
     # --- leitura ------------------------------------------------------------------
 
+    def versao(self) -> tuple[int, int]:
+        """Muda sempre que o banco muda, por esta conexão ou por outro processo.
+
+        Permite reaproveitar o filtro de permissões sem o risco de usar um desatualizado.
+        """
+        (de_fora,) = self._conexao.execute("PRAGMA data_version").fetchone()
+        return de_fora, self._conexao.total_changes
+
     def ids_permitidos(self, perfil: str) -> list[int]:
         """IDs dos trechos que o perfil pode ver. Admin vê todos."""
         perfil = perfil.strip().lower()

@@ -43,8 +43,10 @@ Decisões:
 - **FAISS `IndexIDMap2` + `IndexFlatIP`** com vetores normalizados (similaridade de cosseno).
   Simples, exato e suficiente para o volume do projeto.
 - **Filtro antes da busca**: os IDs permitidos para o perfil são obtidos dos metadados e
-  passados ao FAISS via `IDSelectorBatch` (`SearchParameters`). Assim o top-k já vem só
+  passados ao FAISS via `IDSelectorBitmap` (`SearchParameters`). Assim o top-k já vem só
   com trechos permitidos — sem o problema de filtrar depois e sobrar menos que k.
+- **Filtro reaproveitado**: o mapa de bits de cada perfil fica em memória e é refeito quando a
+  versão do banco muda (`PRAGMA data_version` e `total_changes`), inclusive por outro processo.
 - **Reforço lexical**: os 50 trechos permitidos mais similares são reordenados por
   `cosseno + PESO_LEXICAL × BM25` (este entre 0 e 1). O BM25 só vê trechos já filtrados pelo perfil.
 - **Markdown dividido por seção**, com o título repetido em cada trecho.
@@ -116,6 +118,7 @@ assistente-documentos/
 │   └── demo.gif             # demonstração do README
 ├── scripts/
 │   ├── avaliar.py           # mede a qualidade da busca
+│   ├── medir_escala.py      # mede o tempo com muitos trechos
 │   └── ingerir_exemplos.py
 └── tests/
 ```

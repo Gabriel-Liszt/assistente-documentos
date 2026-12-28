@@ -1,8 +1,10 @@
+import sqlite3
+
 import numpy as np
 import pytest
 
 from app.busca.buscador import Buscador
-from app.busca.indice import IndiceVetorial
+from app.busca.indice import FiltroIds, IndiceVetorial
 from app.busca.metadados import DocumentoDuplicado, RepositorioMetadados
 from app.ingestao.divisor import Trecho
 from app.provedores.falso import EmbeddingsFalsos
@@ -92,6 +94,33 @@ def test_resultado_mais_relevante_vem_primeiro(buscador):
     assert pontuacoes == sorted(pontuacoes, reverse=True)
 
 
+def test_documento_novo_aparece_na_busca_seguinte(buscador, tmp_path):
+    assert "novo.md" not in _documentos(buscador.buscar("férias", "tecnico", k=10))
+    (tmp_path / "novo.md").write_text("Regras de férias.", encoding="utf-8")
+    buscador.ingerir_arquivo(tmp_path / "novo.md", ["tecnico"])
+    assert "novo.md" in _documentos(buscador.buscar("férias", "tecnico", k=10))
+    assert "novo.md" not in _documentos(buscador.buscar("férias", "financeiro", k=10))
+
+
+def test_permissao_revogada_por_outro_processo_vale_na_hora(tmp_path):
+    (tmp_path / "a.md").write_text(TECNICO, encoding="utf-8")
+    b = Buscador.abrir(EmbeddingsFalsos(), tmp_path / "dados")
+    b.ingerir_arquivo(tmp_path / "a.md", ["tecnico"])
+    assert b.buscar("servidor", "tecnico")
+
+    outra = sqlite3.connect(tmp_path / "dados" / "metadados.db")
+    with outra:
+        outra.execute("DELETE FROM documento_perfis WHERE perfil = 'tecnico'")
+    outra.close()
+    assert b.buscar("servidor", "tecnico") == []
+
+
+def test_filtro_e_reaproveitado_enquanto_nada_muda(buscador, monkeypatch):
+    buscador.buscar("servidor", "tecnico")
+    monkeypatch.setattr(buscador.metadados, "ids_permitidos", lambda _: pytest.fail("refez"))
+    assert buscador.buscar("servidor", "tecnico")
+
+
 # --- metadados -------------------------------------------------------------------
 
 
@@ -133,8 +162,26 @@ def test_indice_respeita_ids_permitidos():
     indice = IndiceVetorial(4)
     indice.adicionar([10, 11, 12, 13], np.eye(4, dtype=np.float32))
     consulta = np.array([1, 0, 0, 0], dtype=np.float32)
-    assert [i for i, _ in indice.buscar(consulta, 4, [12, 13])] in ([12, 13], [13, 12])
-    assert indice.buscar(consulta, 4, []) == []
+    assert [i for i, _ in indice.buscar(consulta, 4, FiltroIds([12, 13]))] in ([12, 13], [13, 12])
+    assert indice.buscar(consulta, 4, FiltroIds([])) == []
+
+
+def test_filtro_bate_com_os_ids_em_volume():
+    rng = np.random.default_rng(0)
+    vetores = rng.normal(size=(1000, 8)).astype(np.float32)
+    indice = IndiceVetorial(8)
+    indice.adicionar(list(range(1, 1001)), vetores)
+    permitidos = [int(i) for i in rng.choice(np.arange(1, 901), size=300, replace=False)]
+    filtro = FiltroIds(permitidos)
+    for consulta in vetores[:20]:
+        # pede mais do que existe: tem que devolver todos os permitidos, e só eles
+        encontrados = [i for i, _ in indice.buscar(consulta, 1000, filtro)]
+        assert sorted(encontrados) == sorted(permitidos)
+
+
+def test_filtro_nao_permite_ids_fora_da_faixa():
+    filtro = FiltroIds([3, 8])
+    assert [i for i in range(-2, 20) if filtro.permite(i)] == [3, 8]
 
 
 def test_indice_salva_e_carrega(tmp_path):
@@ -143,7 +190,7 @@ def test_indice_salva_e_carrega(tmp_path):
     indice.salvar(tmp_path / "indice.faiss")
     carregado = IndiceVetorial.carregar(tmp_path / "indice.faiss")
     assert carregado.tamanho == 1
-    assert carregado.buscar(np.array([0, 1, 0, 0], dtype=np.float32), 1, [7])[0][0] == 7
+    assert carregado.buscar(np.array([0, 1, 0, 0], dtype=np.float32), 1, FiltroIds([7]))[0][0] == 7
 
 
 def test_indice_recusa_dimensao_errada():

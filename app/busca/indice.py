@@ -6,6 +6,24 @@ import faiss
 import numpy as np
 
 
+class FiltroIds:
+    """Conjunto de IDs permitidos, pronto para o FAISS e reutilizável entre buscas.
+
+    Usa um mapa de bits (1 bit por ID): ocupa pouco e responde em tempo constante.
+    """
+
+    def __init__(self, ids: list[int]):
+        self.quantidade = len(ids)
+        marcados = np.zeros(max(ids, default=0) + 1, dtype=bool)
+        marcados[np.asarray(ids, dtype=np.int64)] = True
+        self._marcados = marcados
+        self._bits = np.packbits(marcados, bitorder="little")
+        self.seletor = faiss.IDSelectorBitmap(self._bits)
+
+    def permite(self, id_trecho: int) -> bool:
+        return 0 <= id_trecho < len(self._marcados) and bool(self._marcados[id_trecho])
+
+
 class IndiceVetorial:
     """Similaridade de cosseno (produto interno sobre vetores normalizados), busca exata."""
 
@@ -28,24 +46,20 @@ class IndiceVetorial:
             np.ascontiguousarray(vetores, dtype=np.float32), np.asarray(ids, dtype=np.int64)
         )
 
-    def buscar(
-        self, vetor: np.ndarray, k: int, ids_permitidos: list[int]
-    ) -> list[tuple[int, float]]:
+    def buscar(self, vetor: np.ndarray, k: int, filtro: FiltroIds) -> list[tuple[int, float]]:
         """Devolve até k pares (id, pontuação), considerando SOMENTE os IDs permitidos.
 
         O filtro é aplicado dentro do FAISS, então o top-k já vem só com trechos permitidos.
         """
-        if k <= 0 or not ids_permitidos or self.tamanho == 0:
+        if k <= 0 or filtro.quantidade == 0 or self.tamanho == 0:
             return []
-        seletor = faiss.IDSelectorBatch(np.asarray(ids_permitidos, dtype=np.int64))
-        parametros = faiss.SearchParameters(sel=seletor)
+        parametros = faiss.SearchParameters(sel=filtro.seletor)
         consulta = np.ascontiguousarray(vetor.reshape(1, -1), dtype=np.float32)
         pontuacoes, ids = self._indice.search(consulta, k, params=parametros)
-        permitidos = set(ids_permitidos)  # defesa extra: nunca devolver ID fora da lista
         return [
             (int(i), float(p))
             for i, p in zip(ids[0], pontuacoes[0])
-            if i != -1 and int(i) in permitidos
+            if filtro.permite(int(i))  # defesa extra: nunca devolver ID fora da lista
         ]
 
     def salvar(self, caminho: str | Path) -> None:

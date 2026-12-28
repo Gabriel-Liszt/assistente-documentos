@@ -16,7 +16,7 @@ nada. Gravado sem chave de API: a busca e as fontes são reais, e o texto da res
 
 - **RAG** (geração aumentada por recuperação) com citação de fontes.
 - **FAISS** com **filtro por metadados aplicado dentro da busca**: os IDs permitidos ao perfil
-  são passados ao FAISS (`IDSelectorBatch`), então o top-k já vem só com trechos permitidos.
+  são passados ao FAISS (`IDSelectorBitmap`), então o top-k já vem só com trechos permitidos.
   Nenhum trecho de outro perfil chega ao prompt — e isso é verificado nos testes.
 - **Busca híbrida e medida**: embeddings com reforço lexical (BM25), avaliados com perguntas com
   gabarito e um conjunto de teste separado.
@@ -193,6 +193,30 @@ O que aprendi medindo:
 - **Restam falhas de vocabulário**, como "Uber" para "aplicativos de transporte". O próximo passo
   provável é um modelo de embeddings mais forte.
 
+## Escala
+
+`python -m scripts.medir_escala` mede o tempo da busca com trechos sintéticos (sem contar o embedding
+da pergunta e o modelo de linguagem). Mediana em um computador pessoal:
+
+| Trechos | Perfil comum | Admin |
+|---------|------|------|
+| 10 mil | 5 ms | 6 ms |
+| 100 mil | 10 ms | 15 ms |
+| 200 mil | 16 ms | 26 ms |
+
+Na versão inicial, 200 mil trechos levavam 100 ms (perfil comum) e 181 ms (admin). A medição mostrou
+que a maior parte era remontar a lista de IDs permitidos a cada pergunta. Agora o filtro fica pronto em
+memória, como um mapa de bits por perfil, e **é refeito sempre que o banco muda**, inclusive por outro
+processo. Assim, uma permissão revogada vale já na busca seguinte, e há um teste para isso.
+
+Limites conhecidos:
+
+- A busca é exata e cresce junto com o número de trechos. Na casa dos milhões, o caminho é um índice
+  aproximado (IVF ou HNSW), que troca um pouco de precisão por velocidade.
+- O índice inteiro é regravado a cada documento ingerido: cerca de 0,4 s com 200 mil trechos.
+- O índice fica na memória de um único processo. Para várias instâncias, seria preciso um banco
+  vetorial compartilhado.
+
 ## Estrutura
 
 ```
@@ -211,7 +235,7 @@ app/
 dados/exemplos/           documentos fictícios por perfil
 dados/avaliacao/          perguntas com gabarito
 docs/demo.gif             demonstração
-scripts/                  ingestão dos exemplos e avaliação da busca
+scripts/                  ingestão dos exemplos, avaliação e medição de tempo
 tests/
 ```
 
