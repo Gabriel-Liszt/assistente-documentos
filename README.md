@@ -79,6 +79,11 @@ docker run --rm -p 8000:8000 --env-file .env -v assistente-dados:/app/dados/indi
     assistente-documentos
 ```
 
+A imagem tem cerca de 3,2 GB (PyTorch e o modelo de embeddings), e o primeiro build leva alguns
+minutos. Depois disso, o container carrega o modelo sem internet. Para usar outro modelo de
+embeddings, refaça o build com `--build-arg MODELO_EMBEDDINGS=...`, use o mesmo valor no `.env` e
+ingira os documentos de novo.
+
 ## API
 
 Todas as rotas (menos `/saude` e a tela) exigem `Authorization: Bearer <token>`.

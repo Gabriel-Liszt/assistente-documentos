@@ -10,15 +10,21 @@ WORKDIR /app
 # PyTorch só para CPU (bem menor que a versão com CUDA)
 RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
 
+# Dependências antes do código: mudar o código não reinstala tudo nem baixa o modelo de novo
 COPY pyproject.toml README.md LICENSE ./
-COPY app ./app
-COPY scripts ./scripts
-COPY dados/exemplos ./dados/exemplos
-RUN pip install ".[anthropic,local]"
+RUN mkdir app && touch app/__init__.py && pip install ".[anthropic,local]"
 
 # Baixa o modelo de embeddings durante o build, para o container subir sem internet
 ARG MODELO_EMBEDDINGS=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('${MODELO_EMBEDDINGS}')"
+# Usa só o modelo já baixado. Sem isto, cada início consulta a Hugging Face e pode travar.
+ENV HF_HUB_OFFLINE=1 \
+    MODELO_EMBEDDINGS=${MODELO_EMBEDDINGS}
+
+COPY app ./app
+COPY scripts ./scripts
+COPY dados/exemplos ./dados/exemplos
+RUN pip install --no-deps --force-reinstall .
 
 RUN useradd --create-home --uid 1000 app && mkdir -p /app/dados/indice && chown -R app /app/dados
 USER app

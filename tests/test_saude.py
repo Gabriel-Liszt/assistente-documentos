@@ -37,5 +37,8 @@ def test_aplicacao_nao_sobe_sem_tokens(monkeypatch):
 
 def test_aplicacao_sobe_com_tokens(monkeypatch):
     monkeypatch.setattr(main, "obter_configuracoes", lambda: Configuracoes(tokens="a:admin"))
+    carregou = []
+    monkeypatch.setattr(main, "obter_assistente", lambda: carregou.append(True))
     with TestClient(app) as cliente:
+        assert carregou  # o modelo é carregado ao subir, não na primeira pergunta
         assert cliente.get("/saude").status_code == 200

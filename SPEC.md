@@ -213,6 +213,7 @@ para medir o resultado final. Os testes conferem as métricas e se o gabarito é
 2. **Embeddings**: locais, com sentence-transformers (modelo multilíngue, bom em português).
 3. **Idioma dos documentos de exemplo**: português.
 4. **Interface**: API + uma tela web simples (escolher perfil/token, fazer pergunta, ver resposta e fontes), servida pelo próprio FastAPI.
-5. **Docker**: `Dockerfile` incluído já na primeira versão.
+5. **Docker**: `Dockerfile` incluído já na primeira versão. O modelo de embeddings vem na imagem e é
+   carregado ao subir, sem consultar a internet.
 
 Ajustes no plano: a tela simples entra na etapa 6 (junto com as rotas) e o `Dockerfile` na etapa 9.
