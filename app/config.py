@@ -10,10 +10,11 @@ class Configuracoes(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     # Provedores
-    provedor_llm: str = "anthropic"  # anthropic | openai | falso
+    provedor_llm: str = "anthropic"  # anthropic | openai | ollama | falso
     modelo_llm: str = "claude-sonnet-5-6"
     anthropic_api_key: str | None = None
     openai_api_key: str | None = None
+    ollama_url: str = "http://localhost:11434"
 
     provedor_embeddings: str = "local"  # local | falso
     modelo_embeddings: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"

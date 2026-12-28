@@ -35,4 +35,8 @@ def criar_llm(config: Configuracoes) -> ProvedorLLM:
         from app.provedores.openai import LLMOpenAI
 
         return LLMOpenAI(config.modelo_llm, config.openai_api_key)
+    if nome == "ollama":
+        from app.provedores.ollama import LLMOllama
+
+        return LLMOllama(config.modelo_llm, config.ollama_url)
     raise ProvedorDesconhecido(f"provedor de modelo de linguagem desconhecido: {nome}")

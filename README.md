@@ -66,6 +66,18 @@ A documentação interativa da API fica em <http://localhost:8000/docs>.
 **Sem chave de API?** Use `PROVEDOR_LLM=falso` no `.env`: a busca e as fontes funcionam de
 verdade, e a resposta vem simulada, citando todos os trechos encontrados.
 
+**Com um modelo local (Ollama), sem chave e sem custo:** instale o [Ollama](https://ollama.com),
+rode `ollama pull qwen3:4b-instruct` e use no `.env`:
+
+```
+PROVEDOR_LLM=ollama
+MODELO_LLM=qwen3:4b-instruct
+```
+
+Prefira um modelo sem raciocínio ("instruct"): o `qwen3:4b` comum raciocina antes de responder,
+mesmo com o raciocínio desligado no pedido, e fica de 5 a 10 vezes mais lento. O texto desse
+raciocínio, quando vaza na resposta, é descartado.
+
 **Para usar a OpenAI:** instale com `pip install -e ".[openai]"`, defina `PROVEDOR_LLM=openai`,
 preencha `OPENAI_API_KEY` e troque `MODELO_LLM` por um modelo da OpenAI.
 
@@ -135,7 +147,8 @@ Tudo por variáveis de ambiente (veja `.env.example`):
 
 | Variável              | Padrão | Descrição |
 |-----------------------|--------|-----------|
-| `PROVEDOR_LLM`        | `anthropic` | `anthropic`, `openai` ou `falso` |
+| `PROVEDOR_LLM`        | `anthropic` | `anthropic`, `openai`, `ollama` ou `falso` |
+| `OLLAMA_URL`          | `http://localhost:11434` | Endereço do Ollama, quando `PROVEDOR_LLM=ollama` |
 | `MODELO_LLM`          | `claude-sonnet-5-6` | Modelo de linguagem |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | — | Chave do provedor escolhido |
 | `PROVEDOR_EMBEDDINGS` | `local` | `local` ou `falso` |
@@ -265,9 +278,12 @@ tests/
 
 ## Limitações e próximos passos
 
+- **Testado de ponta a ponta com um modelo real local** (`qwen3:4b-instruct` no Ollama, numa GTX
+  1650 de 4 GB, com os embeddings locais): as perguntas de exemplo foram respondidas certo, em
+  português e com a fonte certa (inclusive a página do PDF), em 4 a 17 segundos; perguntas sobre
+  documentos de outro perfil, e uma tentativa de "ignore as regras", receberam a resposta neutra.
 - **As integrações com Claude e OpenAI ainda não foram testadas com as APIs reais**, só com clientes
-  simulados nos testes automáticos. O restante (busca, permissões, API, tela e Docker) foi testado em
-  execução, com o provedor simulado.
+  simulados nos testes automáticos.
 - Tokens fixos por perfil servem para demonstração; em produção, usar OAuth/JWT.
 - Um documento pertence a perfis inteiros; permissões por usuário ou por seção ficam para depois.
 - PDFs escaneados são recusados: não há OCR.
