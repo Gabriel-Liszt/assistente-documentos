@@ -1,3 +1,5 @@
+import itertools
+
 import pytest
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
@@ -85,7 +87,7 @@ def test_trechos_tem_sobreposicao_e_cobrem_todo_o_texto():
     palavras_originais = texto.split()
     vistas = {p for t in trechos for p in t.split()}
     assert vistas == set(palavras_originais)
-    for anterior, atual in zip(trechos, trechos[1:]):
+    for anterior, atual in itertools.pairwise(trechos):
         assert set(anterior.split()) & set(atual.split()), "deveria haver sobreposição"
 
 
