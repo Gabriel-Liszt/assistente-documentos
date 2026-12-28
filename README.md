@@ -13,6 +13,8 @@ e o admin enxerga tudo.
 - **FAISS** com **filtro por metadados aplicado dentro da busca**: os IDs permitidos ao perfil
   são passados ao FAISS (`IDSelectorBatch`), então o top-k já vem só com trechos permitidos.
   Nenhum trecho de outro perfil chega ao prompt — e isso é verificado nos testes.
+- **Busca híbrida e medida**: embeddings com reforço lexical (BM25), avaliados com perguntas com
+  gabarito e um conjunto de teste separado.
 - **FastAPI** com autenticação por token, validações e uma tela web simples.
 - **Embeddings locais** (sentence-transformers, modelo multilíngue), sem enviar documentos
   para fora só para indexar.
@@ -129,8 +131,9 @@ Tudo por variáveis de ambiente (veja `.env.example`):
 | `PROVEDOR_EMBEDDINGS` | `local` | `local` ou `falso` |
 | `MODELO_EMBEDDINGS`   | `paraphrase-multilingual-MiniLM-L12-v2` | Modelo do sentence-transformers |
 | `PASTA_DADOS`         | `dados/indice` | Onde ficam o índice FAISS e os metadados |
-| `PONTUACAO_MINIMA`    | `0.3` | Similaridade mínima para um trecho ir ao modelo |
-| `TAMANHO_TRECHO` / `SOBREPOSICAO_TRECHO` | `800` / `150` | Divisão em trechos (caracteres) |
+| `PESO_LEXICAL`        | `0.3` | Peso do reforço por palavras em comum; `0` desliga |
+| `PONTUACAO_MINIMA`    | `0.35` | Pontuação mínima (similaridade + reforço) para um trecho ir ao modelo |
+| `TAMANHO_TRECHO` / `SOBREPOSICAO_TRECHO` | `800` / `150` | Divisão em trechos (caracteres). Depois de mudar, apague `PASTA_DADOS` e ingira de novo |
 | `TOKENS`              | nenhum (obrigatório) | `token:perfil` separados por vírgula; sem eles a aplicação não sobe |
 
 ## Testes
@@ -143,6 +146,48 @@ Os testes rodam offline, com embeddings e modelo simulados. Os mais importantes 
 **isolamento de perfis**: para cada perfil, verificam que nenhum trecho de outro perfil aparece
 nas fontes **nem no prompt** enviado ao modelo.
 
+## Qualidade da busca
+
+`python -m scripts.avaliar` mede a recuperação com perguntas com gabarito, sem precisar de chave de
+API. São três conjuntos em [`dados/avaliacao/`](dados/avaliacao), cada um escrito antes da medição:
+
+| Conjunto | Perguntas | Uso |
+|----------|-----------|-----|
+| `perguntas.json` | 34 | Comparar opções de busca |
+| `validacao.json` | 30 | Escolher o corte de pontuação |
+| `teste.json` | 30 | Só medir o resultado final |
+
+Resultado no conjunto de **teste** (20 perguntas com resposta e 10 sem):
+
+| Métrica | Versão inicial | Versão atual |
+|---------|------|------|
+| Trecho certo chega ao modelo | 75% (15 de 20) | **90% (18 de 20)** |
+| Trecho certo em 1º lugar | 65% (13 de 20) | **70% (14 de 20)** |
+| Trecho certo entre os 4 primeiros | 95% (19 de 20) | 95% (19 de 20) |
+| MRR | 0,77 | **0,82** |
+| Perguntas sem resposta barradas antes do modelo | **70% (7 de 10)** | 60% (6 de 10) |
+
+"Não barrada" **não é vazamento**: o modelo recebe só trechos do próprio perfil, que não contêm a
+resposta, e é instruído a dizer que não encontrou.
+
+O que mudou entre as versões:
+
+1. **Markdown dividido por seção**, com o título repetido em cada trecho. Antes, um trecho misturava
+   vários assuntos e a similaridade se diluía.
+2. **Reforço lexical (BM25)** somado à similaridade, para termos exatos que os embeddings captam mal.
+   Ele só reordena os trechos que o FAISS já liberou para o perfil.
+3. **Corte de pontuação** de 0,30 para 0,35, porque a escala mudou com o reforço.
+
+O que aprendi medindo:
+
+- **A primeira tentativa falhou.** Com corte 0,40, o conjunto de ajuste subiu de 79% para 96%, mas o
+  de validação caiu de 75% para 60%: o corte estava ajustado demais às perguntas conhecidas. Por
+  isso existe um terceiro conjunto, que não participou de nenhuma escolha.
+- **O ganho é real, mas modesto.** São 3 perguntas a mais em 20; a amostra é pequena e escrita pela
+  mesma autoria do projeto.
+- **Restam falhas de vocabulário**, como "Uber" para "aplicativos de transporte". O próximo passo
+  provável é um modelo de embeddings mais forte.
+
 ## Estrutura
 
 ```
@@ -151,6 +196,7 @@ app/
 ├── auth.py               token → perfil
 ├── busca/
 │   ├── indice.py         FAISS com filtro por IDs
+│   ├── lexical.py        reforço por palavras em comum (BM25)
 │   ├── metadados.py      SQLite: documentos, perfis e trechos
 │   └── buscador.py       ingestão e busca filtrada
 ├── ingestao/             leitura de PDF/MD/TXT e divisão em trechos
@@ -158,7 +204,8 @@ app/
 ├── rag.py                prompt, resposta e fontes
 └── estatico/index.html   tela simples
 dados/exemplos/           documentos fictícios por perfil
-scripts/                  ingestão dos exemplos
+dados/avaliacao/          perguntas com gabarito
+scripts/                  ingestão dos exemplos e avaliação da busca
 tests/
 ```
 
@@ -169,4 +216,6 @@ tests/
 - PDFs escaneados são recusados: não há OCR.
 - Embeddings: só o provedor local está implementado; outro entra pela interface `ProvedorEmbeddings`.
 - Não há remoção nem atualização de documentos ainda.
-- Avaliação automática da qualidade das respostas (conjunto de perguntas com gabarito).
+- A avaliação cobre só a busca; a qualidade do texto gerado pelo modelo ainda não é medida.
+- Testar um modelo de embeddings mais forte e ampliar o conjunto de perguntas.
+- O reforço lexical só reordena os 50 trechos mais similares; não busca fora deles.

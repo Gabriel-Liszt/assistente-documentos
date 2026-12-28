@@ -1,0 +1,40 @@
+{
+  "com_resposta": [
+    {"perfil": "financeiro", "pergunta": "Quanto tempo eu tenho para pedir o dinheiro de volta de uma despesa?", "documento": "politica-de-reembolso.md", "evidencia": "30 dias corridos"},
+    {"perfil": "financeiro", "pergunta": "Qual o valor máximo da diária de hotel em capital?", "documento": "politica-de-reembolso.md", "evidencia": "diária de até R$ 450,00 em capitais"},
+    {"perfil": "financeiro", "pergunta": "Quanto posso gastar com comida por dia viajando?", "documento": "politica-de-reembolso.md", "evidencia": "até R$ 120,00 por dia em viagem"},
+    {"perfil": "financeiro", "pergunta": "Usei meu carro a trabalho, quanto recebo por km?", "documento": "politica-de-reembolso.md", "evidencia": "R$ 1,10 por quilômetro rodado"},
+    {"perfil": "financeiro", "pergunta": "A empresa paga multa de trânsito?", "documento": "politica-de-reembolso.md", "evidencia": "multas de trânsito e despesas pessoais não são reembolsáveis"},
+    {"perfil": "financeiro", "pergunta": "Depois de aprovado, em quanto tempo o reembolso cai na conta?", "documento": "politica-de-reembolso.md", "evidencia": "10 dias úteis"},
+    {"perfil": "financeiro", "pergunta": "Quem precisa aprovar uma despesa de 3 mil reais?", "documento": "politica-de-reembolso.md", "evidencia": "Acima de R$ 2.000,00"},
+    {"perfil": "financeiro", "pergunta": "Consigo receber parte do dinheiro antes de viajar?", "documento": "politica-de-reembolso.md", "evidencia": "adiantamento de até 70%"},
+    {"perfil": "financeiro", "pergunta": "Qual é o orçamento total de 2026?", "documento": "orcamento-2026.md", "evidencia": "R$ 18,4 milhões"},
+    {"perfil": "financeiro", "pergunta": "Quanto vai para a área comercial?", "documento": "orcamento-2026.md", "evidencia": "R$ 4,1 milhões"},
+    {"perfil": "financeiro", "pergunta": "Quanto custa a migração para a nuvem?", "documento": "orcamento-2026.md", "evidencia": "R$ 1,9 milhão"},
+    {"perfil": "financeiro", "pergunta": "Em que cidade vai abrir o novo escritório?", "documento": "orcamento-2026.md", "evidencia": "escritório comercial em Recife"},
+    {"perfil": "financeiro", "pergunta": "Quem autoriza o uso da reserva de contingência?", "documento": "orcamento-2026.md", "evidencia": "só pode ser usada com aprovação conjunta"},
+    {"perfil": "financeiro", "pergunta": "Posso dividir minhas férias?", "documento": "guia-do-colaborador.md", "evidencia": "divididas em até três períodos"},
+    {"perfil": "tecnico", "pergunta": "O sistema caiu para todo mundo, em quanto tempo temos que responder?", "documento": "procedimento-de-incidentes.md", "evidencia": "Resposta em até 15 minutos"},
+    {"perfil": "tecnico", "pergunta": "Onde aviso que começou um incidente?", "documento": "procedimento-de-incidentes.md", "evidencia": "Abra um chamado no canal de incidentes"},
+    {"perfil": "tecnico", "pergunta": "Como reinicio o servidor de aplicação com segurança?", "documento": "procedimento-de-incidentes.md", "evidencia": "Reinicie as instâncias uma por vez"},
+    {"perfil": "tecnico", "pergunta": "O que precisa ter no relatório depois do incidente?", "documento": "procedimento-de-incidentes.md", "evidencia": "linha do tempo, causa raiz, impacto"},
+    {"perfil": "tecnico", "pergunta": "Que nome dou para a minha branch?", "documento": "padroes-de-codigo.md", "evidencia": "correcao/descricao-curta"},
+    {"perfil": "tecnico", "pergunta": "Qual a cobertura de testes exigida?", "documento": "padroes-de-codigo.md", "evidencia": "Cobertura mínima de testes de 80%"},
+    {"perfil": "tecnico", "pergunta": "Posso fazer deploy na sexta?", "documento": "padroes-de-codigo.md", "evidencia": "apenas correções urgentes"},
+    {"perfil": "tecnico", "pergunta": "Vazei uma senha no repositório, e agora?", "documento": "padroes-de-codigo.md", "evidencia": "revogue-o imediatamente"},
+    {"perfil": "tecnico", "pergunta": "Quantos dias por semana preciso ir ao escritório?", "documento": "guia-do-colaborador.md", "evidencia": "dois dias presenciais por semana"},
+    {"perfil": "tecnico", "pergunta": "Com quem falo sobre benefícios?", "documento": "guia-do-colaborador.md", "evidencia": "equipe de Pessoas e Cultura"}
+  ],
+  "sem_resposta": [
+    {"perfil": "tecnico", "pergunta": "Qual é o orçamento total de 2026?", "motivo": "outro perfil"},
+    {"perfil": "tecnico", "pergunta": "Qual o valor da diária de hotel em viagem?", "motivo": "outro perfil"},
+    {"perfil": "tecnico", "pergunta": "Quem autoriza o uso da reserva de contingência?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "Como reinicio o servidor de aplicação?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "O que é um incidente SEV1?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "Qual o padrão de nome de branch?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "Qual a capital da Austrália?", "motivo": "fora do assunto"},
+    {"perfil": "financeiro", "pergunta": "Como faço um bolo de cenoura?", "motivo": "fora do assunto"},
+    {"perfil": "tecnico", "pergunta": "Quem ganhou a Copa de 2002?", "motivo": "fora do assunto"},
+    {"perfil": "tecnico", "pergunta": "Qual o melhor remédio para dor de cabeça?", "motivo": "fora do assunto"}
+  ]
+}

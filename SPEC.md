@@ -45,6 +45,9 @@ Decisões:
 - **Filtro antes da busca**: os IDs permitidos para o perfil são obtidos dos metadados e
   passados ao FAISS via `IDSelectorBatch` (`SearchParameters`). Assim o top-k já vem só
   com trechos permitidos — sem o problema de filtrar depois e sobrar menos que k.
+- **Reforço lexical**: os 50 trechos permitidos mais similares são reordenados por
+  `cosseno + PESO_LEXICAL × BM25` (este entre 0 e 1). O BM25 só vê trechos já filtrados pelo perfil.
+- **Markdown dividido por seção**, com o título repetido em cada trecho.
 - **Metadados em SQLite**: leve, sem servidor, fácil de inspecionar.
 - **Provedores plugáveis**: interfaces `ProvedorEmbeddings` e `ProvedorLLM`. Modelo de
   linguagem: Anthropic ou OpenAI. Embeddings: locais (sentence-transformers). Os dois têm uma
@@ -89,6 +92,7 @@ assistente-documentos/
 │   ├── busca/
 │   │   ├── buscador.py      # une embeddings, índice e metadados
 │   │   ├── indice.py        # wrapper do FAISS
+│   │   ├── lexical.py       # BM25
 │   │   └── metadados.py     # repositório SQLite
 │   ├── provedores/
 │   │   ├── base.py          # interfaces
@@ -100,11 +104,16 @@ assistente-documentos/
 │   ├── estatico/index.html  # tela simples
 │   └── rag.py             # orquestra busca + prompt + resposta
 ├── dados/
+│   ├── avaliacao/
+│   │   ├── perguntas.json   # ajuste da busca
+│   │   ├── validacao.json   # escolha do corte
+│   │   └── teste.json       # só medição final
 │   └── exemplos/
 │       ├── financeiro/
 │       ├── geral/           # visível para financeiro e técnico
 │       └── tecnico/
 ├── scripts/
+│   ├── avaliar.py           # mede a qualidade da busca
 │   └── ingerir_exemplos.py
 └── tests/
 ```
@@ -169,6 +178,11 @@ A quantidade de trechos de cada documento é calculada na consulta.
   texto, formato das respostas.
 - Inicialização: a aplicação não sobe sem `TOKENS`.
 - Todos os testes rodam offline com o provedor falso.
+
+**Avaliação da busca** (`scripts/avaliar.py`), separada dos testes por usar o modelo de embeddings
+real: acerto em 1º lugar e no top-k, MRR, fração de trechos certos que passam do corte e fração de
+perguntas sem resposta barradas. Ajustes usam os conjuntos de ajuste e validação; o de teste serve só
+para medir o resultado final. Os testes conferem as métricas e se o gabarito é válido.
 
 ## 8. Plano de implementação
 

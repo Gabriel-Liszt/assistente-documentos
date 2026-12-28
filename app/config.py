@@ -25,9 +25,12 @@ class Configuracoes(BaseSettings):
     tamanho_trecho: int = 800
     sobreposicao_trecho: int = 150
 
-    # Trechos com similaridade abaixo disto são descartados antes de chamar o modelo
-    # (calibrado com o modelo multilíngue nos exemplos: relevantes > 0.4, fora do assunto < 0.21)
-    pontuacao_minima: float = 0.3
+    # Peso das palavras em comum (BM25) somado à similaridade; 0 desliga
+    peso_lexical: float = 0.3
+
+    # Trechos com pontuação abaixo disto são descartados antes de chamar o modelo
+    # (o efeito de cada corte é medido por scripts/avaliar.py; veja a tabela no README)
+    pontuacao_minima: float = 0.35
 
     # Tokens por perfil (formato: "token1:perfil1,token2:perfil2").
     # Sem valor padrão de propósito: um token conhecido no código daria acesso a qualquer um.

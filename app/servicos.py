@@ -16,5 +16,6 @@ def obter_assistente() -> Assistente:
         config.pasta_dados,
         tamanho_trecho=config.tamanho_trecho,
         sobreposicao_trecho=config.sobreposicao_trecho,
+        peso_lexical=config.peso_lexical,
     )
     return Assistente(buscador, criar_llm(config), config.pontuacao_minima)

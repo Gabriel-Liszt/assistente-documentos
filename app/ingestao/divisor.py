@@ -1,14 +1,18 @@
 """Divisão de texto em trechos com sobreposição.
 
 Tenta cortar em fronteiras naturais (parágrafo, frase, espaço) para não partir palavras.
+Markdown é dividido antes por seção, para um trecho não misturar assuntos.
 """
 
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 from app.ingestao.carregadores import Pagina
 
 _SEPARADORES = ("\n\n", "\n", ". ", " ")
+_EXTENSOES_MARKDOWN = {".md", ".markdown"}
+_TITULO = re.compile(r"#{1,6}\s+(.+)")
 
 
 @dataclass(frozen=True)
@@ -68,12 +72,59 @@ def _melhor_corte(texto: str, inicio: int, fim: int) -> int:
     return fim
 
 
+def dividir_secoes(texto: str) -> list[tuple[str, str]]:
+    """Separa um Markdown em pares (título, corpo).
+
+    Um título sem corpo é juntado ao da seção seguinte, para o texto dele não se perder.
+    """
+    secoes: list[tuple[str, str]] = []
+    titulos: list[str] = []
+    corpo: list[str] = []
+    em_codigo = False
+
+    def fechar() -> None:
+        conteudo = "\n".join(corpo).strip()
+        if conteudo:
+            secoes.append((" > ".join(titulos), conteudo))
+            titulos.clear()
+        corpo.clear()
+
+    for linha in texto.splitlines():
+        if linha.lstrip().startswith(("```", "~~~")):
+            em_codigo = not em_codigo
+        titulo = None if em_codigo else _TITULO.match(linha)
+        if titulo:
+            fechar()
+            titulos.append(titulo[1].strip())
+        else:
+            corpo.append(linha)
+    fechar()
+    if titulos:  # sobrou título no fim, sem corpo
+        secoes.append(("", " > ".join(titulos)))
+    return secoes
+
+
+def dividir_markdown(texto: str, tamanho: int = 800, sobreposicao: int = 150) -> list[str]:
+    """Divide por seção e repete o título em cada trecho da seção."""
+    trechos: list[str] = []
+    for titulo, corpo in dividir_secoes(texto):
+        prefixo = f"{titulo}\n\n" if titulo else ""
+        if len(prefixo) > tamanho // 2:  # título enorme: trata como texto comum
+            prefixo, corpo = "", prefixo + corpo
+        disponivel = tamanho - len(prefixo)
+        partes = dividir_texto(corpo, disponivel, min(sobreposicao, disponivel // 2))
+        trechos.extend(prefixo + parte for parte in partes)
+    return trechos
+
+
 def dividir_paginas(
     paginas: list[Pagina], tamanho: int = 800, sobreposicao: int = 150
 ) -> list[Trecho]:
     trechos: list[Trecho] = []
     for pagina in paginas:
-        for texto in dividir_texto(pagina.texto, tamanho, sobreposicao):
+        markdown = Path(pagina.documento).suffix.lower() in _EXTENSOES_MARKDOWN
+        dividir = dividir_markdown if markdown else dividir_texto
+        for texto in dividir(pagina.texto, tamanho, sobreposicao):
             trechos.append(
                 Trecho(
                     documento=pagina.documento,

@@ -4,6 +4,7 @@ import threading
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from app.busca import lexical
 from app.busca.indice import IndiceVetorial
 from app.busca.metadados import RepositorioMetadados, TrechoArmazenado
 from app.ingestao.carregadores import DocumentoInvalido, carregar
@@ -13,11 +14,14 @@ from app.provedores.base import ProvedorEmbeddings
 ARQUIVO_INDICE = "indice.faiss"
 ARQUIVO_METADADOS = "metadados.db"
 
+# Quantos trechos o FAISS devolve para serem reordenados com o reforço lexical
+CANDIDATOS = 50
+
 
 @dataclass(frozen=True)
 class Resultado:
     trecho: TrechoArmazenado
-    pontuacao: float
+    pontuacao: float  # cosseno + peso_lexical * BM25 (este entre 0 e 1)
 
 
 class Buscador:
@@ -29,6 +33,7 @@ class Buscador:
         tamanho_trecho: int = 800,
         sobreposicao_trecho: int = 150,
         pasta: Path | None = None,
+        peso_lexical: float = 0.3,
     ):
         self.embeddings = embeddings
         self.metadados = metadados
@@ -41,6 +46,7 @@ class Buscador:
         self.tamanho_trecho = tamanho_trecho
         self.sobreposicao_trecho = sobreposicao_trecho
         self.pasta = pasta
+        self.peso_lexical = peso_lexical
         self._trava = threading.Lock()
 
     @classmethod
@@ -79,6 +85,12 @@ class Buscador:
             return []
         vetor = self.embeddings.gerar([pergunta])[0]
         with self._trava:
-            encontrados = self.indice.buscar(vetor, k, ids_permitidos)
+            encontrados = self.indice.buscar(vetor, max(k, CANDIDATOS), ids_permitidos)
         trechos = self.metadados.obter_trechos([i for i, _ in encontrados])
-        return [Resultado(trechos[i], p) for i, p in encontrados if i in trechos]
+        candidatos = [(trechos[i], cosseno) for i, cosseno in encontrados if i in trechos]
+        reforcos = lexical.pontuar(pergunta, [t.texto for t, _ in candidatos])
+        resultados = [
+            Resultado(trecho, cosseno + self.peso_lexical * reforco)
+            for (trecho, cosseno), reforco in zip(candidatos, reforcos)
+        ]
+        return sorted(resultados, key=lambda r: r.pontuacao, reverse=True)[:k]

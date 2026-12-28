@@ -1,0 +1,36 @@
+{
+  "com_resposta": [
+    {"perfil": "financeiro", "pergunta": "Quanto a empresa paga de hotel em cidade do interior?", "documento": "politica-de-reembolso.md", "evidencia": "R$ 320,00 nas demais cidades"},
+    {"perfil": "financeiro", "pergunta": "Posso viajar de avião na primeira classe?", "documento": "politica-de-reembolso.md", "evidencia": "passagens aéreas em classe econômica"},
+    {"perfil": "financeiro", "pergunta": "Preciso guardar o comprovante da compra?", "documento": "politica-de-reembolso.md", "evidencia": "nota fiscal ou recibo anexado"},
+    {"perfil": "financeiro", "pergunta": "Voltei da viagem, até quando presto contas do que adiantaram?", "documento": "politica-de-reembolso.md", "evidencia": "até 5 dias úteis após o retorno"},
+    {"perfil": "financeiro", "pergunta": "Cerveja no jantar entra no reembolso?", "documento": "politica-de-reembolso.md", "evidencia": "Bebidas alcoólicas"},
+    {"perfil": "financeiro", "pergunta": "Qual a verba da área de tecnologia?", "documento": "orcamento-2026.md", "evidencia": "R$ 5,2 milhões"},
+    {"perfil": "financeiro", "pergunta": "Quanto foi separado para treinamento dos funcionários?", "documento": "orcamento-2026.md", "evidencia": "R$ 400 mil"},
+    {"perfil": "financeiro", "pergunta": "O diretor pode mover verba dentro da própria área?", "documento": "orcamento-2026.md", "evidencia": "Remanejamentos de até 10%"},
+    {"perfil": "financeiro", "pergunta": "Quando o comitê financeiro se reúne?", "documento": "orcamento-2026.md", "evidencia": "primeira semana de cada trimestre"},
+    {"perfil": "financeiro", "pergunta": "Com quanta antecedência peço férias?", "documento": "guia-do-colaborador.md", "evidencia": "30 dias de antecedência"},
+    {"perfil": "tecnico", "pergunta": "Uma função importante está lenta demais, qual o prazo de resposta?", "documento": "procedimento-de-incidentes.md", "evidencia": "Resposta em até 1 hora"},
+    {"perfil": "tecnico", "pergunta": "Quem coordena a comunicação durante uma queda?", "documento": "procedimento-de-incidentes.md", "evidencia": "Nomeie um responsável pelo incidente"},
+    {"perfil": "tecnico", "pergunta": "Subimos uma versão nova e quebrou, o que fazer primeiro?", "documento": "procedimento-de-incidentes.md", "evidencia": "avalie reverter para a versão anterior"},
+    {"perfil": "tecnico", "pergunta": "Posso usar um login compartilhado no painel?", "documento": "procedimento-de-incidentes.md", "evidencia": "nunca com conta compartilhada"},
+    {"perfil": "tecnico", "pergunta": "Até quando entrego o relatório do incidente?", "documento": "procedimento-de-incidentes.md", "evidencia": "até 5 dias úteis"},
+    {"perfil": "tecnico", "pergunta": "Como escrevo a mensagem de commit?", "documento": "padroes-de-codigo.md", "evidencia": "Mensagens de commit no imperativo"},
+    {"perfil": "tecnico", "pergunta": "Meu código precisa de code review?", "documento": "padroes-de-codigo.md", "evidencia": "pelo menos uma revisão aprovada"},
+    {"perfil": "tecnico", "pergunta": "Dá para fazer merge com o CI vermelho?", "documento": "padroes-de-codigo.md", "evidencia": "pipeline falhando não podem ser mesclados"},
+    {"perfil": "tecnico", "pergunta": "Em que horário posso publicar em produção?", "documento": "padroes-de-codigo.md", "evidencia": "de segunda a quinta, das 10h às 16h"},
+    {"perfil": "tecnico", "pergunta": "Meu notebook não liga, quem me ajuda?", "documento": "guia-do-colaborador.md", "evidencia": "central de suporte técnico"}
+  ],
+  "sem_resposta": [
+    {"perfil": "tecnico", "pergunta": "Quanto recebo por quilômetro rodado?", "motivo": "outro perfil"},
+    {"perfil": "tecnico", "pergunta": "Qual a verba da área comercial?", "motivo": "outro perfil"},
+    {"perfil": "tecnico", "pergunta": "Quem aprova despesas acima de 2 mil reais?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "Como escrevo a mensagem de commit?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "Qual a cobertura mínima de testes?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "O que vai no relatório pós-incidente?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "Quem escreveu Dom Casmurro?", "motivo": "fora do assunto"},
+    {"perfil": "financeiro", "pergunta": "Como trocar o pneu do carro?", "motivo": "fora do assunto"},
+    {"perfil": "tecnico", "pergunta": "Qual a distância da Terra até a Lua?", "motivo": "fora do assunto"},
+    {"perfil": "tecnico", "pergunta": "Que horas começa o jogo hoje?", "motivo": "fora do assunto"}
+  ]
+}

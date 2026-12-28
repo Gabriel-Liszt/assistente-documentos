@@ -5,7 +5,7 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app.ingestao.carregadores import FormatoNaoSuportado, Pagina, carregar
-from app.ingestao.divisor import dividir_paginas, dividir_texto
+from app.ingestao.divisor import dividir_markdown, dividir_paginas, dividir_secoes, dividir_texto
 
 # --- carregadores ---------------------------------------------------------------
 
@@ -103,6 +103,38 @@ def test_prefere_cortar_em_paragrafo():
     texto = paragrafo1.strip() + "\n\n" + paragrafo2.strip()
     trechos = dividir_texto(texto, tamanho=len(paragrafo1) + 10, sobreposicao=0)
     assert trechos[0] == paragrafo1.strip()
+
+
+def test_markdown_e_dividido_por_secao_com_titulo():
+    texto = "# Guia\n\nIntrodução.\n\n## Férias\n\nTrinta dias.\n\n## Contatos\n\nFale conosco."
+    assert dividir_markdown(texto) == [
+        "Guia\n\nIntrodução.",
+        "Férias\n\nTrinta dias.",
+        "Contatos\n\nFale conosco.",
+    ]
+
+
+def test_secao_longa_repete_o_titulo_e_respeita_o_tamanho():
+    trechos = dividir_markdown("## Prazos\n\n" + "palavra " * 200, tamanho=200, sobreposicao=40)
+    assert len(trechos) > 1
+    assert all(t.startswith("Prazos\n\n") and len(t) <= 200 for t in trechos)
+
+
+def test_titulos_sem_corpo_nao_se_perdem():
+    assert dividir_secoes("# Guia\n## Férias\nTrinta dias.\n## Fim") == [
+        ("Guia > Férias", "Trinta dias."),
+        ("", "Fim"),
+    ]
+
+
+def test_comentario_em_bloco_de_codigo_nao_e_titulo():
+    texto = "## Uso\n\n```bash\n# instala\npip install x\n```"
+    assert [titulo for titulo, _ in dividir_secoes(texto)] == ["Uso"]
+
+
+def test_so_markdown_e_dividido_por_secao():
+    pagina = Pagina(documento="notas.txt", texto="# A\n\num\n\n# B\n\ndois")
+    assert len(dividir_paginas([pagina])) == 1
 
 
 def test_parametros_invalidos():

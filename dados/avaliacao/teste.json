@@ -1,0 +1,36 @@
+{
+  "com_resposta": [
+    {"perfil": "financeiro", "pergunta": "Peguei um Uber para visitar um cliente, a empresa devolve?", "documento": "politica-de-reembolso.md", "evidencia": "táxi e aplicativos de transporte"},
+    {"perfil": "financeiro", "pergunta": "Perdi o prazo do reembolso, ainda tem jeito?", "documento": "politica-de-reembolso.md", "evidencia": "Pedidos fora do prazo só serão aceitos"},
+    {"perfil": "financeiro", "pergunta": "Meu gestor sozinho pode aprovar uma despesa de 1.500 reais?", "documento": "politica-de-reembolso.md", "evidencia": "Até R$ 2.000,00: aprovação do gestor direto"},
+    {"perfil": "financeiro", "pergunta": "Qual o limite diário para refeições?", "documento": "politica-de-reembolso.md", "evidencia": "até R$ 120,00 por dia em viagem"},
+    {"perfil": "financeiro", "pergunta": "A partir de quantos dias de viagem posso pedir adiantamento?", "documento": "politica-de-reembolso.md", "evidencia": "mais de três dias podem ter adiantamento"},
+    {"perfil": "financeiro", "pergunta": "O orçamento cresceu em relação ao ano passado?", "documento": "orcamento-2026.md", "evidencia": "aumento de 7%"},
+    {"perfil": "financeiro", "pergunta": "Qual área teve corte no orçamento?", "documento": "orcamento-2026.md", "evidencia": "-2%"},
+    {"perfil": "financeiro", "pergunta": "Preciso passar dinheiro de uma área para outra, quem aprova?", "documento": "orcamento-2026.md", "evidencia": "necessária aprovação do comitê financeiro"},
+    {"perfil": "financeiro", "pergunta": "Quando abre a filial de Recife?", "documento": "orcamento-2026.md", "evidencia": "Recife no segundo semestre"},
+    {"perfil": "financeiro", "pergunta": "Que horas o prédio fecha?", "documento": "guia-do-colaborador.md", "evidencia": "das 7h às 21h"},
+    {"perfil": "tecnico", "pergunta": "Problema pequeno que já tem contorno, preciso resolver hoje?", "documento": "procedimento-de-incidentes.md", "evidencia": "Resposta em até 1 dia útil"},
+    {"perfil": "tecnico", "pergunta": "Que logs devo olhar no começo do incidente?", "documento": "procedimento-de-incidentes.md", "evidencia": "registros dos últimos 30 minutos"},
+    {"perfil": "tecnico", "pergunta": "Por quanto tempo monitoro os erros depois de reiniciar?", "documento": "procedimento-de-incidentes.md", "evidencia": "taxa de erros por 15 minutos"},
+    {"perfil": "tecnico", "pergunta": "O postmortem deve apontar o culpado?", "documento": "procedimento-de-incidentes.md", "evidencia": "sem busca de culpados"},
+    {"perfil": "tecnico", "pergunta": "Posso subir direto na main sem pull request?", "documento": "padroes-de-codigo.md", "evidencia": "Toda mudança entra por pull request"},
+    {"perfil": "tecnico", "pergunta": "Onde guardo as chaves de API?", "documento": "padroes-de-codigo.md", "evidencia": "cofre de segredos"},
+    {"perfil": "tecnico", "pergunta": "O que o pipeline verifica?", "documento": "padroes-de-codigo.md", "evidencia": "lint, testes e verificação de dependências"},
+    {"perfil": "tecnico", "pergunta": "Preciso de rollback pronto antes de publicar?", "documento": "padroes-de-codigo.md", "evidencia": "plano de reversão testado"},
+    {"perfil": "tecnico", "pergunta": "Posso começar a trabalhar às 7 da manhã?", "documento": "guia-do-colaborador.md", "evidencia": "horário flexível entre 7h e 20h"},
+    {"perfil": "tecnico", "pergunta": "Em que horas preciso estar disponível para reunião?", "documento": "guia-do-colaborador.md", "evidencia": "das 10h às 16h"}
+  ],
+  "sem_resposta": [
+    {"perfil": "tecnico", "pergunta": "Qual o limite diário para refeições?", "motivo": "outro perfil"},
+    {"perfil": "tecnico", "pergunta": "Quando abre a filial de Recife?", "motivo": "outro perfil"},
+    {"perfil": "tecnico", "pergunta": "Quanto a empresa vai gastar com nuvem?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "Onde guardo as chaves de API?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "O que o pipeline verifica?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "Como coloco o serviço em modo de manutenção?", "motivo": "outro perfil"},
+    {"perfil": "financeiro", "pergunta": "Qual a altura do Everest?", "motivo": "fora do assunto"},
+    {"perfil": "financeiro", "pergunta": "Me indica um filme de comédia?", "motivo": "fora do assunto"},
+    {"perfil": "tecnico", "pergunta": "Vai chover amanhã em Viçosa?", "motivo": "fora do assunto"},
+    {"perfil": "tecnico", "pergunta": "Como faço para plantar tomate?", "motivo": "fora do assunto"}
+  ]
+}
