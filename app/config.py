@@ -18,6 +18,9 @@ class Configuracoes(BaseSettings):
     provedor_embeddings: str = "local"  # local | falso
     modelo_embeddings: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
+    # Logs: DEBUG | INFO | WARNING | ERROR
+    nivel_log: str = "INFO"
+
     # Armazenamento
     pasta_dados: Path = Path("dados/indice")
 

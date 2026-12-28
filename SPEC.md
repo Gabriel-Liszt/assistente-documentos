@@ -56,6 +56,8 @@ Decisões:
   versão **falsa**, determinística, para testes e para rodar sem chave de API.
 - **Fontes = trechos citados**: a API devolve só os trechos que a resposta cita (`[1]`), com a
   numeração original. Resposta vazia, cortada ou recusada pelo modelo vira erro 502.
+- **Logs sem conteúdo**: registram perfil, quantidades, pontuação e tempo, nunca o texto das
+  perguntas, das respostas e dos documentos, nem os tokens.
 - **Sem token padrão**: a aplicação não sobe se `TOKENS` não estiver definido.
 
 ## 3. Tecnologias
@@ -80,11 +82,14 @@ assistente-documentos/
 ├── SPEC.md
 ├── pyproject.toml
 ├── .env.example
+├── .github/workflows/testes.yml  # testes e lint automáticos
+├── LICENSE                # MIT
 ├── Dockerfile
 ├── app/
 │   ├── main.py            # cria a aplicação FastAPI
 │   ├── config.py          # configurações via variáveis de ambiente
 │   ├── auth.py            # token → perfil
+│   ├── registro.py        # configuração dos logs
 │   ├── servicos.py        # monta o assistente a partir da configuração
 │   ├── api/
 │   │   └── rotas.py
@@ -182,7 +187,8 @@ A quantidade de trechos de cada documento é calculada na consulta.
 - API: 401 sem token, 403 em ingestão por perfil não admin, 422 para arquivos ilegíveis ou sem
   texto, formato das respostas.
 - Inicialização: a aplicação não sobe sem `TOKENS`.
-- Todos os testes rodam offline com o provedor falso.
+- Logs: o conteúdo de perguntas, respostas e documentos não aparece.
+- Todos os testes rodam offline com o provedor falso, também no GitHub Actions.
 
 **Avaliação da busca** (`scripts/avaliar.py`), separada dos testes por usar o modelo de embeddings
 real: acerto em 1º lugar e no top-k, MRR, fração de trechos certos que passam do corte e fração de

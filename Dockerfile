@@ -10,7 +10,7 @@ WORKDIR /app
 # PyTorch só para CPU (bem menor que a versão com CUDA)
 RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
 
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md LICENSE ./
 COPY app ./app
 COPY scripts ./scripts
 COPY dados/exemplos ./dados/exemplos

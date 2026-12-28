@@ -18,6 +18,7 @@ def test_todos_os_exemplos_sao_ingeridos():
         "orcamento-2026.md",
         "procedimento-de-incidentes.md",
         "padroes-de-codigo.md",
+        "manual-de-backup.pdf",
         "guia-do-colaborador.md",
     }
 
@@ -34,7 +35,17 @@ def test_perfis_dos_exemplos():
 def test_rodar_de_novo_nao_duplica():
     b = _buscador()
     assert ingerir_exemplos(b) == {}
-    assert len(b.metadados.listar_documentos("admin")) == 5
+    assert len(b.metadados.listar_documentos("admin")) == 6
+
+
+def test_pdf_de_exemplo_informa_a_pagina():
+    b = _buscador()
+    pergunta = "por quantos dias as cópias diárias são mantidas?"
+    trecho = b.buscar(pergunta, "tecnico", k=1)[0].trecho
+    assert (trecho.documento, trecho.pagina) == ("manual-de-backup.pdf", 2)
+    assert "35 dias" in trecho.texto
+    documentos = {r.trecho.documento for r in b.buscar(pergunta, "financeiro", k=10)}
+    assert "manual-de-backup.pdf" not in documentos
 
 
 def test_pergunta_realista_encontra_o_documento_certo():

@@ -1,10 +1,14 @@
 """Orquestração do RAG: busca filtrada por perfil → prompt → resposta com fontes."""
 
+import logging
 import re
+import time
 from dataclasses import dataclass
 
 from app.busca.buscador import Buscador, Resultado
 from app.provedores.base import ErroRespostaLLM, ProvedorLLM
+
+logger = logging.getLogger(__name__)
 
 RESPOSTA_SEM_CONTEXTO = (
     "Não encontrei essa informação nos documentos disponíveis para o seu perfil."
@@ -65,16 +69,20 @@ class Assistente:
         if not pergunta:
             raise ValueError("a pergunta não pode ser vazia")
 
+        inicio = time.perf_counter()
         resultados = [
             r
             for r in self.buscador.buscar(pergunta, perfil, k)
             if r.pontuacao > self.pontuacao_minima
         ]
+        tempo_busca = time.perf_counter() - inicio
         # Sem trecho relevante, não chama o modelo: resposta neutra, que não revela
         # se a informação existe para outro perfil.
         if not resultados:
+            logger.info("pergunta sem contexto: perfil=%s busca=%.0fms", perfil, tempo_busca * 1000)
             return RespostaRAG(resposta=RESPOSTA_SEM_CONTEXTO, fontes=[])
 
+        inicio = time.perf_counter()
         resposta = self.llm.responder(INSTRUCAO_SISTEMA, montar_mensagem(pergunta, resultados))
         resposta = resposta.strip()
         if not resposta:
@@ -92,4 +100,13 @@ class Assistente:
             for numero, r in enumerate(resultados, start=1)
             if numero in citados
         ]
+        logger.info(
+            "pergunta respondida: perfil=%s trechos=%d citados=%d melhor=%.2f busca=%.0fms modelo=%.0fms",
+            perfil,
+            len(resultados),
+            len(fontes),
+            resultados[0].pontuacao,
+            tempo_busca * 1000,
+            (time.perf_counter() - inicio) * 1000,
+        )
         return RespostaRAG(resposta=resposta, fontes=fontes)

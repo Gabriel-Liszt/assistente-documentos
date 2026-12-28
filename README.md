@@ -135,6 +135,7 @@ Tudo por variáveis de ambiente (veja `.env.example`):
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | — | Chave do provedor escolhido |
 | `PROVEDOR_EMBEDDINGS` | `local` | `local` ou `falso` |
 | `MODELO_EMBEDDINGS`   | `paraphrase-multilingual-MiniLM-L12-v2` | Modelo do sentence-transformers |
+| `NIVEL_LOG`           | `INFO` | `DEBUG`, `INFO`, `WARNING` ou `ERROR` |
 | `PASTA_DADOS`         | `dados/indice` | Onde ficam o índice FAISS e os metadados |
 | `PESO_LEXICAL`        | `0.3` | Peso do reforço por palavras em comum; `0` desliga |
 | `PONTUACAO_MINIMA`    | `0.35` | Pontuação mínima (similaridade + reforço) para um trecho ir ao modelo |
@@ -151,6 +152,20 @@ Os testes rodam offline, com embeddings e modelo simulados. Os mais importantes 
 **isolamento de perfis**: para cada perfil, verificam que nenhum trecho de outro perfil aparece
 nas fontes **nem no prompt** enviado ao modelo.
 
+A cada push na `main` e a cada pull request, o GitHub Actions roda os testes e o lint em Python 3.11,
+3.12 e 3.14 ([`testes.yml`](.github/workflows/testes.yml)).
+
+## Logs
+
+Cada pergunta e cada ingestão geram uma linha com perfil, quantidade de trechos, pontuação e tempo:
+
+```
+INFO app.rag: pergunta respondida: perfil=tecnico trechos=4 citados=4 melhor=0.81 busca=22ms modelo=0ms
+```
+
+O texto das perguntas, das respostas e dos documentos e os tokens **nunca vão para o log**, e há um
+teste para isso. O nível é definido por `NIVEL_LOG`.
+
 ## Qualidade da busca
 
 `python -m scripts.avaliar` mede a recuperação com perguntas com gabarito, sem precisar de chave de
@@ -166,11 +181,14 @@ Resultado no conjunto de **teste** (20 perguntas com resposta e 10 sem):
 
 | Métrica | Versão inicial | Versão atual |
 |---------|------|------|
-| Trecho certo chega ao modelo | 75% (15 de 20) | **90% (18 de 20)** |
-| Trecho certo em 1º lugar | 65% (13 de 20) | **70% (14 de 20)** |
-| Trecho certo entre os 4 primeiros | 95% (19 de 20) | 95% (19 de 20) |
-| MRR | 0,77 | **0,82** |
+| Trecho certo chega ao modelo | 70% (14 de 20) | **90% (18 de 20)** |
+| Trecho certo em 1º lugar | 60% (12 de 20) | **70% (14 de 20)** |
+| Trecho certo entre os 4 primeiros | 90% (18 de 20) | **95% (19 de 20)** |
+| MRR | 0,71 | **0,82** |
 | Perguntas sem resposta barradas antes do modelo | **70% (7 de 10)** | 60% (6 de 10) |
+
+As duas versões foram medidas com os mesmos seis documentos. Antes de o PDF de exemplo entrar na base,
+a versão inicial fazia 75% na primeira linha; a atual não mudou.
 
 "Não barrada" **não é vazamento**: o modelo recebe só trechos do próprio perfil, que não contêm a
 resposta, e é instruído a dizer que não encontrou.
@@ -185,10 +203,10 @@ O que mudou entre as versões:
 
 O que aprendi medindo:
 
-- **A primeira tentativa falhou.** Com corte 0,40, o conjunto de ajuste subiu de 79% para 96%, mas o
+- **A primeira tentativa falhou.** Com corte 0,40 (e ainda sem o PDF), o conjunto de ajuste subiu de 79% para 96%, mas o
   de validação caiu de 75% para 60%: o corte estava ajustado demais às perguntas conhecidas. Por
   isso existe um terceiro conjunto, que não participou de nenhuma escolha.
-- **O ganho é real, mas modesto.** São 3 perguntas a mais em 20; a amostra é pequena e escrita pela
+- **O ganho é real, mas modesto.** São 4 perguntas a mais em 20; a amostra é pequena e escrita pela
   mesma autoria do projeto.
 - **Restam falhas de vocabulário**, como "Uber" para "aplicativos de transporte". O próximo passo
   provável é um modelo de embeddings mais forte.
@@ -230,6 +248,7 @@ app/
 │   └── buscador.py       ingestão e busca filtrada
 ├── ingestao/             leitura de PDF/MD/TXT e divisão em trechos
 ├── provedores/           Claude, OpenAI, embeddings locais e simulados
+├── registro.py           configuração dos logs
 ├── rag.py                prompt, resposta e fontes
 └── estatico/index.html   tela simples
 dados/exemplos/           documentos fictícios por perfil
@@ -249,3 +268,7 @@ tests/
 - A avaliação cobre só a busca; a qualidade do texto gerado pelo modelo ainda não é medida.
 - Testar um modelo de embeddings mais forte e ampliar o conjunto de perguntas.
 - O reforço lexical só reordena os 50 trechos mais similares; não busca fora deles.
+
+## Licença
+
+[MIT](LICENSE).

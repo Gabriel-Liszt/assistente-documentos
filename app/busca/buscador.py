@@ -1,5 +1,6 @@
 """Une embeddings, índice FAISS e metadados: ingere documentos e busca respeitando o perfil."""
 
+import logging
 import threading
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -10,6 +11,8 @@ from app.busca.metadados import RepositorioMetadados, TrechoArmazenado
 from app.ingestao.carregadores import DocumentoInvalido, carregar
 from app.ingestao.divisor import dividir_paginas
 from app.provedores.base import ProvedorEmbeddings
+
+logger = logging.getLogger(__name__)
 
 ARQUIVO_INDICE = "indice.faiss"
 ARQUIVO_METADADOS = "metadados.db"
@@ -78,6 +81,7 @@ class Buscador:
             self.indice.adicionar(ids, vetores)
             if self.pasta is not None:
                 self.indice.salvar(self.pasta / ARQUIVO_INDICE)
+        logger.info("documento ingerido: %r perfis=%s trechos=%d", nome_final, perfis, len(ids))
         return len(ids)
 
     def _filtro_do_perfil(self, perfil: str) -> FiltroIds:

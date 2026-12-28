@@ -9,13 +9,16 @@ from fastapi.responses import FileResponse
 
 from app.api.rotas import roteador
 from app.config import obter_configuracoes
+from app.registro import configurar_logs
 
 PASTA_ESTATICA = Path(__file__).parent / "estatico"
 
 
 @asynccontextmanager
 async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
-    obter_configuracoes().exigir_tokens()  # sem tokens, a aplicação não sobe
+    config = obter_configuracoes()
+    config.exigir_tokens()  # sem tokens, a aplicação não sobe
+    configurar_logs(config.nivel_log)
     yield
 
 

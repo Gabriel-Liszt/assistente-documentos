@@ -1,5 +1,6 @@
 """Rotas da API."""
 
+import logging
 import tempfile
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from app.servicos import obter_assistente
 
 TAMANHO_MAXIMO_ARQUIVO = 20 * 1024 * 1024  # 20 MB
 
+logger = logging.getLogger(__name__)
 roteador = APIRouter()
 
 
@@ -76,6 +78,7 @@ async def perguntar(
     try:
         resultado = await run_in_threadpool(assistente.perguntar, pedido.pergunta, perfil, pedido.k)
     except ErroRespostaLLM as erro:
+        logger.warning("resposta do modelo descartada: perfil=%s motivo=%s", perfil, erro)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(erro)) from erro
     return RespostaPergunta(
         resposta=resultado.resposta,
