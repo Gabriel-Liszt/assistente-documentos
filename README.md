@@ -7,6 +7,11 @@ e o admin enxerga tudo.
 > **Projeto de estudo.** Escrito do zero, inspirado em experiência profissional com RAG.
 > Não contém código nem documentos de nenhuma empresa — todos os dados são fictícios.
 
+![A mesma pergunta em dois perfis: o financeiro recebe os trechos do orçamento; o técnico recebe "Não encontrei essa informação".](docs/demo.gif)
+
+*A mesma pergunta em dois perfis. O financeiro recebe os trechos do orçamento; o técnico não recebe
+nada. Gravado sem chave de API: a busca e as fontes são reais, e o texto da resposta é simulado.*
+
 ## O que este projeto demonstra
 
 - **RAG** (geração aumentada por recuperação) com citação de fontes.
@@ -205,6 +210,7 @@ app/
 └── estatico/index.html   tela simples
 dados/exemplos/           documentos fictícios por perfil
 dados/avaliacao/          perguntas com gabarito
+docs/demo.gif             demonstração
 scripts/                  ingestão dos exemplos e avaliação da busca
 tests/
 ```

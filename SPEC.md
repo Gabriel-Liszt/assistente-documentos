@@ -112,6 +112,8 @@ assistente-documentos/
 │       ├── financeiro/
 │       ├── geral/           # visível para financeiro e técnico
 │       └── tecnico/
+├── docs/
+│   └── demo.gif             # demonstração do README
 ├── scripts/
 │   ├── avaliar.py           # mede a qualidade da busca
 │   └── ingerir_exemplos.py
